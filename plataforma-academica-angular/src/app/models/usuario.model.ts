@@ -23,16 +23,22 @@ export interface Usuario {
 }
 
 /**
- * Resposta de login contendo o usuário autenticado
- * Correspondente ao UsuarioResponseDTO do backend
+ * Resposta de login contendo JWT assinado e metadados do usuário autenticado.
+ * Correspondente ao AuthResponseDTO do backend.
  */
 export interface LoginResponse {
+  token?: string;
+  tokenType?: string;
+  expiresIn?: number;
   id: string | number;
   nome: string;
   email: string;
   avatarUrl?: string;
   avatarBase64?: string;
-  matricula?: string;
+  matricula?: string | null;
+  isProfessor?: boolean;
+  isAdmin?: boolean;
+  roles?: string[];
 }
 
 /**

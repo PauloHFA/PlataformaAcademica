@@ -2,6 +2,7 @@ import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { UsuarioService } from '../../services/usuario.service';
+import { AuthService } from '../../services/auth.service';
 import { NotificacoesComponent } from '../notificacoes/notificacoes.component';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
@@ -20,6 +21,7 @@ export class NavbarComponent implements OnInit {
 
   constructor(
     private usuarioService: UsuarioService,
+    private authService: AuthService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
@@ -62,11 +64,7 @@ export class NavbarComponent implements OnInit {
   }
 
   logout() {
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem('usuarioId');
-      localStorage.removeItem('token');
-    }
-    this.router.navigate(['/home']);
+    this.authService.logout('/home');
   }
 
   navegarPara(rota: string) {

@@ -1,14 +1,19 @@
 package com.plataforma_academica.plataforma.health;
 
+import java.sql.Connection;
+
+import javax.sql.DataSource;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
-import java.sql.Connection;
-
 @Component
 public class DatabaseHealthIndicator implements HealthIndicator {
+
+    private static final Logger log = LoggerFactory.getLogger(DatabaseHealthIndicator.class);
 
     private final DataSource dataSource;
 
@@ -24,16 +29,16 @@ public class DatabaseHealthIndicator implements HealthIndicator {
                         .withDetail("database", "PostgreSQL")
                         .withDetail("status", "Connected")
                         .build();
-            } else {
-                return Health.down()
-                        .withDetail("database", "PostgreSQL")
-                        .withDetail("status", "Connection invalid")
-                        .build();
             }
-        } catch (Exception e) {
             return Health.down()
                     .withDetail("database", "PostgreSQL")
-                    .withDetail("error", e.getMessage())
+                    .withDetail("status", "Connection invalid")
+                    .build();
+        } catch (Exception e) {
+            log.error("Falha na verificação de saúde do PostgreSQL", e);
+            return Health.down()
+                    .withDetail("database", "PostgreSQL")
+                    .withDetail("status", "Unavailable")
                     .build();
         }
     }

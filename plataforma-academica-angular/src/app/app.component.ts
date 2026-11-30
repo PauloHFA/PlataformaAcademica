@@ -1,13 +1,14 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { RouterOutlet, RouterModule, Router, NavigationEnd } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { NavbarComponent } from "./components/navbar/navbar.component";
-import { SalaSidebarComponent } from "./components/sala-sidebar/sala-sidebar.component";
-import { ChatFlutuanteComponent } from "./components/chat-flutuante/chat-flutuante.component";
-import { HeaderModernComponent } from "./components/header-modern/header-modern.component";
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavbarComponent } from './components/navbar/navbar.component';
+import { SalaSidebarComponent } from './components/sala-sidebar/sala-sidebar.component';
+import { ChatFlutuanteComponent } from './components/chat-flutuante/chat-flutuante.component';
+import { HeaderModernComponent } from './components/header-modern/header-modern.component';
 import { routeAnimations } from './animations/route-animations';
-
-import { ThemeService } from "./services/theme.service";
+import { ThemeService } from './services/theme.service';
+import { AuthService } from './services/auth.service';
 import { filter } from 'rxjs/operators';
 
 @Component({
@@ -24,40 +25,49 @@ export class AppComponent implements OnInit {
   isHomePage = true;
   isSalaPage = false;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private router: Router,
     private themeService: ThemeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.checkLoginStatus();
 
     this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe(() => {
+        const cleanPath = this.router.url.split('?')[0];
+        this.isSalaPage = cleanPath.startsWith('/salas');
+        this.isHomePage = cleanPath === '/' || cleanPath === '/home';
         this.checkLoginStatus();
-        this.isSalaPage = this.router.url.includes('/salas');
-        this.isHomePage = this.router.url === '/' || this.router.url === '/home';
       });
+
+    this.authService.authState$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.checkLoginStatus());
   }
 
-  checkLoginStatus() {
-    if (isPlatformBrowser(this.platformId)) {
-      const usuarioId = localStorage.getItem('usuarioId');
-      const isAuthPage = this.router.url === '/' ||
-        this.router.url === '/home' ||
-        this.router.url === '/login' ||
-        this.router.url === '/cadastro';
-
-      this.isLoggedIn = !!usuarioId && !isAuthPage;
-
-      // Se não está logado e tenta acessar página protegida, redireciona para login
-      if (!usuarioId && !isAuthPage) {
-        this.router.navigate(['/login']);
-      }
-    } else {
+  checkLoginStatus(): void {
+    if (!isPlatformBrowser(this.platformId)) {
       this.isLoggedIn = false;
+      return;
     }
+
+    const cleanPath = this.router.url.split('?')[0];
+    const isPublicPage =
+      cleanPath === '/' ||
+      cleanPath === '/home' ||
+      cleanPath === '/login' ||
+      cleanPath === '/cadastro';
+
+    const authenticated = this.authService.isAuthenticated();
+    this.isLoggedIn = authenticated && !isPublicPage;
   }
 }

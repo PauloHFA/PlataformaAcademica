@@ -1,46 +1,45 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
-import { catchError, tap } from 'rxjs/operators';
+import { inject } from '@angular/core';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { AuthService } from '../services/auth.service';
 
 /**
- * Interceptor funcional moderno para a Plataforma Acadêmica.
- * Responsável por:
- *  1. Injetar o token JWT de autenticação em requisições protegidas.
- *  2. Realizar logging detalhado de requisições e respostas.
- *  3. Capturar e tratar erros HTTP globalmente (ex: 401 Unauthorized, 500 Server Error).
+ * Interceptor funcional de autenticação e tratamento de 401.
+ * - Envia Authorization: Bearer apenas para requisições destinadas à API da aplicação.
+ * - Realiza logout automático em respostas 401 de endpoints protegidos.
  */
 export const authAndLoggingInterceptor: HttpInterceptorFn = (req, next) => {
-    // Recupera o token do localStorage (se disponível no ambiente browser)
-    let token: string | null = null;
-    if (typeof window !== 'undefined' && localStorage) {
-        token = localStorage.getItem('auth_token');
-    }
+  const authService = inject(AuthService);
 
-    // Clona a requisição para injetar o header de autorização se o token existir
-    let authReq = req;
-    if (token) {
-        authReq = req.clone({
-            setHeaders: {
-                Authorization: `Bearer ${token}`
-            }
-        });
-    }
+  const isApiRequest =
+    req.url.startsWith(environment.apiUrl) ||
+    req.url.startsWith('/api/') ||
+    req.url.includes('/api/');
 
-    console.log(`[HTTP Request] ${authReq.method} --> ${authReq.url}`);
+  const token = isApiRequest ? authService.getToken() : null;
 
-    return next(authReq).pipe(
-        tap(event => {
-            // Log opcional de sucesso em desenvolvimento
-        }),
-        catchError((error: HttpErrorResponse) => {
-            console.error(`[HTTP Error] ${authReq.method} ${authReq.url} | Status: ${error.status}`, error.error);
+  const authReq = token
+    ? req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+    : req;
 
-            if (error.status === 401) {
-                console.warn('[Security] Sessão expirada ou não autorizada. Redirecionando...');
-                // Aqui poderá ser acionado o serviço de logout ou redirecionamento para login
-            }
+  return next(authReq).pipe(
+    catchError((error: HttpErrorResponse) => {
+      const isAuthEndpoint =
+        authReq.url.includes('/login') ||
+        authReq.url.includes('/cadastro') ||
+        authReq.url.includes('/auth/oauth2/exchange');
 
-            return throwError(() => error);
-        })
-    );
+      if (error.status === 401 && !isAuthEndpoint && authService.isAuthenticated()) {
+        authService.logout('/login');
+      }
+
+      return throwError(() => error);
+    })
+  );
 };

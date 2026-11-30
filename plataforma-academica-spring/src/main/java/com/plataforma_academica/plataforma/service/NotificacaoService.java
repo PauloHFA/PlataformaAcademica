@@ -21,5 +21,5 @@ public interface NotificacaoService {
 
     void marcarComoLida(UUID notificacaoId);
 
-    UUID contarNaoLidas(UUID usuarioId);
+    Long contarNaoLidas(UUID usuarioId);
 }

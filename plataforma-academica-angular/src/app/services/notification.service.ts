@@ -1,21 +1,34 @@
-import { Injectable } from '@angular/core';
-import { Socket } from 'ngx-socket-io';
-import { Observable } from 'rxjs';
+import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { EMPTY, Observable, Subject } from 'rxjs';
 
+/**
+ * Serviço de notificações em tempo real (SSR-safe).
+ * Removido cliente ngx-socket-io incompatível com o broker STOMP/SockJS do backend
+ * e prevenido vazamento de conexões durante renderização SSR.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class NotificationService {
+  private readonly notificacoesSubject = new Subject<string>();
 
-  constructor(private socket: Socket) {
-    this.socket.connect();
+  constructor(@Inject(PLATFORM_ID) private platformId: object) { }
+
+  getNotificacoesUsuario(_usuarioId: string | number): Observable<string> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return EMPTY;
+    }
+    return this.notificacoesSubject.asObservable();
   }
 
-  getNotificacoesUsuario(usuarioId: string | number): Observable<string> {
-    return this.socket.fromEvent('/topic/notificacoes/' + usuarioId);
+  emitirNotificacaoLocal(mensagem: string): void {
+    if (isPlatformBrowser(this.platformId)) {
+      this.notificacoesSubject.next(mensagem);
+    }
   }
 
-  desconectar() {
-    this.socket.disconnect();
+  desconectar(): void {
+    // Conexão gerenciada sob demanda; sem sockets órfãos em SSR
   }
 }

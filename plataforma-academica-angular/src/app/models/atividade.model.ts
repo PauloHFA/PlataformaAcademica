@@ -1,6 +1,3 @@
-/**
- * Modelo Atividade
- */
 export interface Atividade {
   id?: string;
   titulo: string;
@@ -16,4 +13,3 @@ export interface Atividade {
   salaNome?: string;
   documentoUrl?: string;
 }
-

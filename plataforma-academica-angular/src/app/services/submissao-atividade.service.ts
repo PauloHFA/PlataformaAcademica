@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { SubmissaoAtividade, SubmissaoAtividadeResponse } from '../models/submissao-atividade.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SubmissaoAtividadeService {
-  private apiUrl = 'http://localhost:8090/api/submissaoatividade';
+  private readonly apiUrl = `${environment.apiUrl}/submissaoatividade`;
 
   constructor(private http: HttpClient) { }
 
@@ -44,8 +45,10 @@ export class SubmissaoAtividadeService {
   }
 
   corrigirSubmissao(submissaoId: string, nota: number, feedback?: string): Observable<SubmissaoAtividadeResponse> {
-    const params: any = { nota };
-    if (feedback) params.feedback = feedback;
+    let params = new HttpParams().set('nota', String(nota));
+    if (feedback) {
+      params = params.set('feedback', feedback);
+    }
     return this.http.put<SubmissaoAtividadeResponse>(
       `${this.apiUrl}/corrigir/${submissaoId}`,
       null,

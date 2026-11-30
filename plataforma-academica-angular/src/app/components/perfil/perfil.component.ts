@@ -51,21 +51,22 @@ export class PerfilComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    // Obter usuário logado do localStorage
-    if (isPlatformBrowser(this.platformId)) {
-      const usuarioStr = localStorage.getItem('usuario');
-      if (usuarioStr) {
-        try {
-          this.usuarioLogado = JSON.parse(usuarioStr);
-          this.carregarPerfil();
-        } catch (e) {
-          this.mensagemErro = 'Erro ao carregar dados do usuário logado';
-          this.carregando = false;
-        }
-      } else {
-        this.mensagemErro = 'Você precisa estar logado para visualizar seu perfil';
+    if (!isPlatformBrowser(this.platformId)) {
+      this.carregando = false;
+      return;
+    }
+    const usuarioStr = localStorage.getItem('usuario');
+    if (usuarioStr) {
+      try {
+        this.usuarioLogado = JSON.parse(usuarioStr);
+        this.carregarPerfil();
+      } catch {
+        this.mensagemErro = 'Erro ao carregar dados do usuário logado';
         this.carregando = false;
       }
+    } else {
+      this.mensagemErro = 'Você precisa estar logado para visualizar seu perfil';
+      this.carregando = false;
     }
   }
 
@@ -182,16 +183,14 @@ export class PerfilComponent implements OnInit, OnDestroy {
   }
 
   getAvatarSrc(): string {
-    if (this.perfil?.fotoPerfil) {
-      return 'data:image/png;base64,' + this.perfil.fotoPerfil;
+    const raw = this.perfil?.fotoPerfil || this.usuarioLogado?.avatarUrl || this.usuarioLogado?.avatarBase64;
+    if (!raw) {
+      return '';
     }
-    if (this.usuarioLogado?.avatarUrl) {
-      return this.usuarioLogado.avatarUrl;
+    if (raw.startsWith('data:') || raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
+      return raw;
     }
-    if (this.usuarioLogado?.avatarBase64) {
-      return 'data:image/png;base64,' + this.usuarioLogado.avatarBase64;
-    }
-    return '';
+    return `data:image/png;base64,${raw}`;
   }
 
   /**

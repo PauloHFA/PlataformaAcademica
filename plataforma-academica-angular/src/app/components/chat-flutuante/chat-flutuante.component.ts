@@ -1,8 +1,10 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, DestroyRef, Inject, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChatService, ChatContact } from '../../services/chat.service';
 import { AmizadeService } from '../../services/amizade.service';
+import { AuthService } from '../../services/auth.service';
 import { Mensagem, ConversaChat } from '../../models/mensagem.model';
 
 @Component({
@@ -12,7 +14,7 @@ import { Mensagem, ConversaChat } from '../../models/mensagem.model';
   templateUrl: './chat-flutuante.component.html',
   styleUrl: './chat-flutuante.component.css'
 })
-export class ChatFlutuanteComponent implements OnInit {
+export class ChatFlutuanteComponent implements OnInit, OnDestroy {
   aberto = false;
   chatsAbertos: ChatContact[] = [];
   minimizados = new Set<string>();
@@ -22,53 +24,61 @@ export class ChatFlutuanteComponent implements OnInit {
   novaMensagem = '';
   usuarioId = '';
   carregando = false;
+  private scrollTimer?: ReturnType<typeof setTimeout>;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private chatService: ChatService,
     private amizadeService: AmizadeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
-  ngOnInit() {
-    this.chatService.chatsAbertos$.subscribe(chats => {
-      this.chatsAbertos = chats;
-      this.aberto = chats.length > 0;
-      if (chats.length > 0 && !this.conversaSelecionada) {
-        this.selecionarContato(chats[chats.length - 1]);
-      }
-    });
+  ngOnInit(): void {
+    this.chatService.chatsAbertos$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(chats => {
+        this.chatsAbertos = chats;
+        this.aberto = chats.length > 0;
+        if (chats.length > 0 && !this.conversaSelecionada) {
+          this.selecionarContato(chats[chats.length - 1]);
+        }
+      });
+
     if (isPlatformBrowser(this.platformId)) {
-      this.usuarioId = localStorage.getItem('usuarioId') || '';
+      this.usuarioId = this.authService.getUsuarioId() || '';
       if (this.usuarioId) {
         this.carregarConversas();
       }
     }
   }
 
-  carregarConversas() {
+  ngOnDestroy(): void {
+    if (this.scrollTimer) {
+      clearTimeout(this.scrollTimer);
+    }
+  }
+
+  carregarConversas(): void {
     this.amizadeService.listarAmigos(this.usuarioId).subscribe({
       next: (amizades) => {
         this.conversas = amizades
-          .filter(a => a.solicitanteId === this.usuarioId || a.destinatarioId === this.usuarioId)
+          .filter(a => String(a.solicitanteId) === this.usuarioId || String(a.destinatarioId) === this.usuarioId)
           .map(amizade => {
-            const amigoId = amizade.solicitanteId === this.usuarioId
-              ? amizade.destinatarioId
-              : amizade.solicitanteId;
-            const amigoNome = amizade.solicitanteId === this.usuarioId
-              ? amizade.destinatarioNome || 'Usuário'
-              : amizade.solicitanteNome || 'Usuário';
-
+            const ehSolicitante = String(amizade.solicitanteId) === this.usuarioId;
             return {
-              usuarioId: amigoId,
-              usuarioNome: amigoNome
+              usuarioId: ehSolicitante ? amizade.destinatarioId : amizade.solicitanteId,
+              usuarioNome: (ehSolicitante ? amizade.destinatarioNome : amizade.solicitanteNome) || 'Usuário'
             };
           });
       },
-      error: () => console.error('Erro ao carregar amigos')
+      error: () => {
+        this.conversas = [];
+      }
     });
   }
 
-  selecionarConversa(conversa: ConversaChat) {
+  selecionarConversa(conversa: ConversaChat): void {
     this.conversaSelecionada = conversa;
     this.carregarMensagens();
   }
@@ -85,24 +95,30 @@ export class ChatFlutuanteComponent implements OnInit {
 
   fechar(contato: ChatContact): void {
     this.chatService.fecharChat(contato.usuarioId);
-    if (this.conversaSelecionada?.usuarioId === contato.usuarioId) this.conversaSelecionada = null;
+    if (this.conversaSelecionada?.usuarioId === contato.usuarioId) {
+      this.conversaSelecionada = null;
+    }
   }
 
-  trackByChat(_: number, chat: ChatContact): string { return chat.usuarioId; }
+  trackByChat(_: number, chat: ChatContact): string {
+    return chat.usuarioId;
+  }
 
-  carregarMensagens() {
-    if (!this.conversaSelecionada) return;
+  carregarMensagens(): void {
+    if (!this.conversaSelecionada || !this.usuarioId) return;
     this.chatService.obterMensagens(this.usuarioId, this.conversaSelecionada.usuarioId).subscribe({
       next: (msgs) => {
         this.mensagens = msgs;
-        setTimeout(() => this.scrollParaBaixo(), 100);
+        this.agendarScroll();
       },
-      error: () => console.error('Erro ao carregar mensagens')
+      error: () => {
+        this.mensagens = [];
+      }
     });
   }
 
-  enviarMensagem() {
-    if (!this.novaMensagem.trim() || !this.conversaSelecionada) return;
+  enviarMensagem(): void {
+    if (!this.novaMensagem.trim() || !this.conversaSelecionada || !this.usuarioId) return;
 
     const mensagem: Mensagem = {
       remetenteId: this.usuarioId,
@@ -114,36 +130,42 @@ export class ChatFlutuanteComponent implements OnInit {
       next: (msg) => {
         this.mensagens.push(msg);
         this.novaMensagem = '';
-        setTimeout(() => this.scrollParaBaixo(), 100);
+        this.agendarScroll();
       },
-      error: () => console.error('Erro ao enviar mensagem')
+      error: () => { }
     });
   }
 
-  handleKeyDown(event: Event) {
+  handleKeyDown(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
     if (keyboardEvent.shiftKey) {
-      // Allow line break when Shift+Enter is pressed
       return;
-    } else {
-      // Send message when Enter is pressed without Shift
-      event.preventDefault();
-      this.enviarMensagem();
     }
+    event.preventDefault();
+    this.enviarMensagem();
   }
 
-  scrollParaBaixo() {
+  private agendarScroll(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.scrollTimer) {
+      clearTimeout(this.scrollTimer);
+    }
+    this.scrollTimer = setTimeout(() => this.scrollParaBaixo(), 100);
+  }
+
+  scrollParaBaixo(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
     const container = document.querySelector('.mensagens-container');
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
   }
 
-  toggleChat() {
+  toggleChat(): void {
     this.aberto = !this.aberto;
   }
 
-  fecharChat() {
+  fecharChat(): void {
     this.aberto = false;
     this.conversaSelecionada = null;
   }

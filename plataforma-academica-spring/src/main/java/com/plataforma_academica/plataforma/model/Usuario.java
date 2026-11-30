@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -17,6 +18,8 @@ import java.util.List;
  * Contém dados de autenticação, contato e perfil básico.
  */
 @Data
+@ToString(exclude = { "senha", "senhaHash", "tokenConfirmacaoEmail", "tokenConfirmacaoExpiraEm",
+        "avatar", "postagens", "comentarios", "atividadesCriadas", "submissões", "plataforma" })
 @Entity
 @Table(name = "usuario")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -81,9 +84,11 @@ public class Usuario {
     @Column(name = "email_confirmado")
     private boolean emailConfirmado = false;
 
+    @JsonIgnore
     @Column(name = "token_confirmacao_email")
     private String tokenConfirmacaoEmail;
 
+    @JsonIgnore
     @Column(name = "token_confirmacao_expira_em")
     private java.time.LocalDateTime tokenConfirmacaoExpiraEm;
 

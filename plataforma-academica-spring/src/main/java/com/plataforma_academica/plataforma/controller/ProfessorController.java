@@ -1,78 +1,89 @@
 package com.plataforma_academica.plataforma.controller;
 
-import java.util.UUID;
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.plataforma_academica.plataforma.model.Professor;
 import com.plataforma_academica.plataforma.repository.ProfessorRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Optional;
+import com.plataforma_academica.plataforma.security.AuthResponseDTO;
+import com.plataforma_academica.plataforma.security.JwtService;
 
 /**
- * Controller REST responsável por Professores.
- * 
- * Camada: Presentation / REST Controller
- * Contexto de Negócio: Identity / Listagem e operações de docentes.
- * Padrões aplicados: RestController, CrossOrigin.
- * 
- * @see Professor
- * @see REQ-005 (Gestão de Papéis Docentes)
+ * Controller REST responsável por autenticação e cadastro de Professores.
  */
 @RestController
 @RequestMapping("/api/professores")
-@CrossOrigin(origins = "http://localhost:4200")
 public class ProfessorController {
 
-    @Autowired
-    private ProfessorRepository professorRepository;
+    private static final Logger log = LoggerFactory.getLogger(ProfessorController.class);
 
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final ProfessorRepository professorRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    public ProfessorController(
+            ProfessorRepository professorRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
+        this.professorRepository = professorRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
 
     @PostMapping("/cadastro")
     public ResponseEntity<?> cadastrar(@RequestBody Professor professor) {
-        System.out.println("[POST /api/professores/cadastro] Recebido: email=" + professor.getEmail() + ", matricula="
-                + professor.getMatricula());
+        if (professor == null || professor.getEmail() == null || professor.getEmail().isBlank()
+                || professor.getSenha() == null || professor.getSenha().length() < 6) {
+            return ResponseEntity.badRequest().body("Email e senha (mínimo 6 caracteres) são obrigatórios");
+        }
 
-        if (professorRepository.findByEmail(professor.getEmail()).isPresent()) {
+        if (professorRepository.findByEmail(professor.getEmail().trim()).isPresent()) {
             return ResponseEntity.badRequest().body("Email já cadastrado");
         }
 
-        professor.setSenha(passwordEncoder.encode(professor.getSenha()));
-        Professor novoProfessor = professorRepository.save(professor);
+        professor.setId(null);
+        professor.setEmail(professor.getEmail().trim());
+        String encoded = passwordEncoder.encode(professor.getSenha());
+        professor.setSenha(encoded);
+        professor.setSenhaHash(encoded);
+        professor.setPontos(0.0);
+        professor.setMoedas(0.0);
+        professor.setNivel("Bronze");
+        professor.setEmailConfirmado(false);
 
-        System.out.println("[POST /api/professores/cadastro] Sucesso: ID=" + novoProfessor.getId());
+        Professor novoProfessor = professorRepository.save(professor);
+        log.info("Novo professor cadastrado: id={}", novoProfessor.getId());
         return ResponseEntity.ok(novoProfessor);
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Professor professor) {
-        System.out.println("[POST /api/professores/login] Tentativa: email=" + professor.getEmail());
+        if (professor == null || professor.getEmail() == null || professor.getSenha() == null) {
+            return ResponseEntity.status(401).body("Email ou senha incorretos");
+        }
 
-        Optional<Professor> professorOpt = professorRepository.findByEmail(professor.getEmail());
+        Optional<Professor> professorOpt = professorRepository.findByEmail(professor.getEmail().trim());
 
         if (professorOpt.isPresent()) {
             Professor prof = professorOpt.get();
-            boolean senhaCorreta = false;
-            String storedPassword = prof.getSenha();
-            if (storedPassword != null && storedPassword.startsWith("$2a$")) {
-                senhaCorreta = passwordEncoder.matches(professor.getSenha(), storedPassword);
-            } else if (storedPassword != null) {
-                senhaCorreta = professor.getSenha().equals(storedPassword);
-            }
-
-            if (senhaCorreta) {
-                System.out.println(
-                        "[POST /api/professores/login] Sucesso: ID=" + prof.getId() + ", Matricula="
-                                + prof.getMatricula());
-                return ResponseEntity.ok(prof);
+            String storedPassword = prof.getSenha() != null ? prof.getSenha() : prof.getSenhaHash();
+            if (storedPassword != null && passwordEncoder.matches(professor.getSenha(), storedPassword)) {
+                List<String> roles = jwtService.resolveRoles(prof);
+                String token = jwtService.generateToken(prof);
+                log.info("Login de professor autenticado: id={}", prof.getId());
+                return ResponseEntity.ok(AuthResponseDTO.from(prof, token, jwtService.getExpirationMs(), roles));
             }
         }
 
-        System.out.println("[POST /api/professores/login] Falha: credenciais inválidas");
-        return ResponseEntity.status(401)
-                .body(java.util.Collections.singletonMap("error", "Email ou senha incorretos"));
+        return ResponseEntity.status(401).body("Email ou senha incorretos");
     }
 }

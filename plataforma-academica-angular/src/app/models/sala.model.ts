@@ -1,6 +1,3 @@
-/**
- * Modelo SalaDeAula
- */
 export interface SalaDeAula {
   id?: string;
   nome: string;

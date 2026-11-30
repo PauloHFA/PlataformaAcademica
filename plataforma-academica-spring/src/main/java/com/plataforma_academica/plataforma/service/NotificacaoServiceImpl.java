@@ -65,7 +65,7 @@ public class NotificacaoServiceImpl implements NotificacaoService {
     }
 
     @Override
-    public UUID contarNaoLidas(UUID usuarioId) {
+    public Long contarNaoLidas(UUID usuarioId) {
         return notificacaoRepository.countByUsuarioIdAndLida(usuarioId, false);
     }
 }

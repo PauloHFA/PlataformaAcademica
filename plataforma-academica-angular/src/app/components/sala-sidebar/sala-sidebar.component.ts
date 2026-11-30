@@ -47,7 +47,7 @@ export class SalaSidebarComponent implements OnInit {
     }
   }
 
-  selecionarSala(salaId: string) {
+  selecionarSala(salaId: string | number) {
     this.router.navigate(['/salas', salaId]);
   }
 }

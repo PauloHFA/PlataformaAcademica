@@ -35,12 +35,6 @@
           <div *ngIf="!previewFoto" class="foto-placeholder">
             <span>Nenhuma foto selecionada</span>
           </div>
-          <input 
-            type="file" 
-            accept="image/*" 
-            (change)="onFotoSelecionada($event)"
-            class="foto-input"
-          />
           <label class="btn btn-secondary">
             Selecionar Foto
             <input type="file" accept="image/*" (change)="onFotoSelecionada($event)" hidden />
@@ -210,21 +204,6 @@
           <span *ngIf="bio?.errors?.['minlength']">Bio deve ter no mínimo 10 caracteres</span>
         </span>
         <small class="char-count">{{ bio?.value?.length || 0 }} caracteres</small>
-      </div>
-
-      <!-- Curso -->
-      <div class="form-group">
-        <label for="curso">Curso</label>
-        <input
-          type="text"
-          id="curso"
-          formControlName="curso"
-          placeholder="Ex: Engenharia de Software, Administração..."
-          [ngClass]="{ 'input-error': curso?.invalid && curso?.touched }"
-        />
-        <span *ngIf="curso?.invalid && curso?.touched" class="error-message">
-          <span *ngIf="curso?.errors?.['required']">Curso é obrigatório</span>
-        </span>
       </div>
 
       <!-- Botões -->

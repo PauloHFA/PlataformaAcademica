@@ -59,35 +59,17 @@ public class PostagemServiceImpl implements PostagemService {
     @Autowired
     ComentarioRepository comentarioRepository;
 
-    // pasta onde as imagens serão salvas (relativa ao diretório de trabalho)
-    private final java.nio.file.Path uploadDir = java.nio.file.Paths.get("uploads").toAbsolutePath();
+    private FileStorageService fileStorageService = new FileStorageService();
 
-    private void ensureUploadDir() {
-        try {
-            java.nio.file.Files.createDirectories(uploadDir);
-        } catch (Exception e) {
-            throw new RuntimeException("Não foi possível criar pasta de uploads", e);
+    @Autowired(required = false)
+    public void setFileStorageService(FileStorageService fileStorageService) {
+        if (fileStorageService != null) {
+            this.fileStorageService = fileStorageService;
         }
     }
 
     private String storeFile(org.springframework.web.multipart.MultipartFile file) {
-        if (file == null || file.isEmpty())
-            return null;
-        ensureUploadDir();
-        String original = file.getOriginalFilename();
-        String ext = "";
-        if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.'));
-        }
-        String filename = java.util.UUID.randomUUID().toString() + ext;
-        java.nio.file.Path target = uploadDir.resolve(filename);
-        try (java.io.InputStream is = file.getInputStream()) {
-            java.nio.file.Files.copy(is, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) {
-            throw new RuntimeException("Falha ao salvar arquivo", e);
-        }
-        // URL pública relativa
-        return "/uploads/" + filename;
+        return fileStorageService.storeImage(file);
     }
 
     @Override

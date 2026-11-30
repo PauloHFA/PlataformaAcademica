@@ -1,5 +1,14 @@
 package com.plataforma_academica.plataforma.service;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.plataforma_academica.plataforma.dto.SubmissaoAtividadeDTO;
 import com.plataforma_academica.plataforma.mapper.SubmissaoAtividadeMapper;
 import com.plataforma_academica.plataforma.model.Atividade;
@@ -9,35 +18,13 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.AtividadeRepository;
 import com.plataforma_academica.plataforma.repository.SubmissaoAtividadeRespository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
-import com.plataforma_academica.plataforma.service.NotificacaoService;
+
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
 
 /**
- * Implementação do serviço de submissões de atividades.
- * 
- * Camada: Application Service
- * Responsabilidades: Receber, avaliar e gerenciar submissões de alunos em
- * atividades.
- */
-/**
- * Implementação do serviço de Submissões de Atividades.
- * 
- * Camada: Application / Business Service (Academic Context)
- * Padrões aplicados: Service Layer, Repository Pattern, Transactional.
- * 
- * @see SubmissaoAtividadeService
- * @see docs/domain/academic_context.md
- * @see REQ-026 (Submissão e Avaliação de Atividades)
+ * Implementação segura do serviço de Submissões de Atividades.
+ * Valida pertencimento à sala e duplicidade antes de persistir arquivos,
+ * impede mass assignment de nota/feedback e valida limites na correção.
  */
 @Service
 public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService {
@@ -46,6 +33,7 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     private final AtividadeRepository atividadeRepository;
     private final UsuarioRepository usuarioRepository;
     private final NotificacaoService notificacaoService;
+    private FileStorageService fileStorageService = new FileStorageService();
 
     public SubmissaoAtividadeServiceImpl(
             SubmissaoAtividadeRespository submissaoRepository,
@@ -58,30 +46,31 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
         this.notificacaoService = notificacaoService;
     }
 
-    @Override
-    public SubmissaoAtividade enviarSubmissao(UUID atividadeId, UUID alunoId, SubmissaoAtividade submissao) {
+    @Autowired(required = false)
+    public void setFileStorageService(FileStorageService fileStorageService) {
+        if (fileStorageService != null) {
+            this.fileStorageService = fileStorageService;
+        }
+    }
 
+    @Override
+    @Transactional
+    public SubmissaoAtividade enviarSubmissao(UUID atividadeId, UUID alunoId, SubmissaoAtividade submissao) {
         Atividade atividade = atividadeRepository.findById(atividadeId)
                 .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
 
         Usuario aluno = usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
 
-        SaladeAula sala = atividade.getSalaDeAula();
+        validarElegibilidadeSubmissao(atividade, alunoId);
 
-        boolean membro = sala.getUsuarios().stream()
-                .anyMatch(u -> u.getId().equals(alunoId));
-
-        if (!membro) {
-            throw new SecurityException("Este usuário não pertence à sala dessa atividade.");
-        }
-
-        SubmissaoAtividade existente = submissaoRepository
-                .findByAtividadeIdAndAlunoId(atividadeId, alunoId);
-
-        if (existente != null) {
-            throw new IllegalStateException("Este aluno já enviou essa atividade.");
-        }
+        // Previne mass assignment de campos controlados pelo professor/sistema
+        submissao.setId(null);
+        submissao.setNota(null);
+        submissao.setFeedback(null);
+        submissao.setDataCorrecao(null);
+        submissao.setRecebida(false);
+        submissao.setDataRecebimento(null);
 
         submissao.setAluno(aluno);
         submissao.setAtividade(atividade);
@@ -89,58 +78,52 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
 
         SubmissaoAtividade savedSubmissao = submissaoRepository.save(submissao);
 
-        // Notificar professor sobre nova submissão
-        String mensagem = "Nova submissão recebida de " + aluno.getNome() + " na atividade '" + atividade.getTitulo()
-                + "'";
-        notificacaoService.criarNotificacao(atividade.getAutor().getId(), mensagem, "SUBMISSAO",
-                savedSubmissao.getId());
+        if (atividade.getAutor() != null && atividade.getAutor().getId() != null) {
+            String mensagem = "Nova submissão recebida de " + aluno.getNome() + " na atividade '"
+                    + atividade.getTitulo() + "'";
+            notificacaoService.criarNotificacao(atividade.getAutor().getId(), mensagem, "SUBMISSAO",
+                    savedSubmissao.getId());
+        }
 
         return savedSubmissao;
     }
 
     @Override
+    @Transactional
     public SubmissaoAtividade enviarSubmissao(UUID atividadeId, UUID alunoId, SubmissaoAtividadeDTO dto) {
-        Atividade atividade = atividadeRepository.findById(atividadeId)
-                .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
-
-        Usuario aluno = usuarioRepository.findById(alunoId)
-                .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
-
-        SubmissaoAtividade submissao = SubmissaoAtividadeMapper.toEntity(dto, atividade, aluno);
+        SubmissaoAtividade submissao = SubmissaoAtividadeMapper.toEntity(dto, null, null);
+        if (submissao == null) {
+            throw new IllegalArgumentException("Dados da submissão são obrigatórios.");
+        }
         return enviarSubmissao(atividadeId, alunoId, submissao);
     }
 
     @Override
+    @Transactional
     public SubmissaoAtividade enviarSubmissaoComArquivo(UUID atividadeId, UUID alunoId, String descricao,
             MultipartFile arquivo) {
         Atividade atividade = atividadeRepository.findById(atividadeId)
                 .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
 
-        Usuario aluno = usuarioRepository.findById(alunoId)
+        usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
+
+        // Valida pertencimento e duplicidade ANTES de gravar arquivo no disco
+        validarElegibilidadeSubmissao(atividade, alunoId);
 
         SubmissaoAtividade submissao = new SubmissaoAtividade();
         submissao.setDescricao(descricao);
 
         if (arquivo != null && !arquivo.isEmpty()) {
-            try {
-                String nomeArquivo = UUID.randomUUID() + "-" + arquivo.getOriginalFilename();
-                Path uploadPath = Paths.get("uploads");
-                if (!Files.exists(uploadPath)) {
-                    Files.createDirectories(uploadPath);
-                }
-                Path filePath = uploadPath.resolve(nomeArquivo);
-                Files.write(filePath, arquivo.getBytes());
-                submissao.setUrlDocumento("/uploads/" + nomeArquivo);
-            } catch (Exception e) {
-                throw new RuntimeException("Erro ao salvar arquivo: " + e.getMessage());
-            }
+            String urlDocumento = fileStorageService.storeDocument(arquivo);
+            submissao.setUrlDocumento(urlDocumento);
         }
 
         return enviarSubmissao(atividadeId, alunoId, submissao);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SubmissaoAtividade> listarSubmissoesPorAtividade(UUID atividadeId) {
         atividadeRepository.findById(atividadeId)
                 .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
@@ -149,6 +132,7 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SubmissaoAtividade> listarSubmissoesPorAluno(UUID alunoId) {
         usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
@@ -157,16 +141,16 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SubmissaoAtividade> listarSubmissoesPorAlunoESala(UUID alunoId, UUID salaId) {
         usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
 
-        // Não há necessidade de buscar sala explicitamente; o filtro por sala funciona
-        // na query do repository
         return submissaoRepository.findByAlunoIdAndAtividade_SalaDeAula_Id(alunoId, salaId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public SubmissaoAtividade buscarSubmissaoDoAluno(UUID atividadeId, UUID alunoId) {
         SubmissaoAtividade submissao = submissaoRepository.findByAtividadeIdAndAlunoId(atividadeId, alunoId);
 
@@ -178,9 +162,19 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     }
 
     @Override
+    @Transactional
     public SubmissaoAtividade corrigirSubmissao(UUID submissaoId, Double nota, String feedback) {
         SubmissaoAtividade submissao = submissaoRepository.findById(submissaoId)
                 .orElseThrow(() -> new EntityNotFoundException("Submissão não encontrada."));
+
+        if (nota != null) {
+            double maxPontos = (submissao.getAtividade() != null && submissao.getAtividade().getPontos() != null)
+                    ? submissao.getAtividade().getPontos()
+                    : 10.0;
+            if (nota < 0.0 || nota > maxPontos) {
+                throw new IllegalArgumentException("Nota deve estar entre 0 e " + maxPontos);
+            }
+        }
 
         submissao.setNota(nota);
         submissao.setFeedback(feedback);
@@ -188,20 +182,24 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
 
         SubmissaoAtividade saved = submissaoRepository.save(submissao);
 
-        // Notificar aluno sobre correção
-        String mensagem = "Sua atividade '" + submissao.getAtividade().getTitulo() + "' foi corrigida.";
-        if (nota != null) {
-            mensagem += " Nota: " + nota;
+        if (submissao.getAluno() != null && submissao.getAluno().getId() != null) {
+            String titulo = submissao.getAtividade() != null ? submissao.getAtividade().getTitulo() : "Atividade";
+            StringBuilder mensagem = new StringBuilder("Sua atividade '").append(titulo).append("' foi corrigida.");
+            if (nota != null) {
+                mensagem.append(" Nota: ").append(nota);
+            }
+            if (feedback != null && !feedback.isEmpty()) {
+                mensagem.append(" Feedback: ").append(feedback);
+            }
+            notificacaoService.criarNotificacao(submissao.getAluno().getId(), mensagem.toString(), "CORRECAO",
+                    saved.getId());
         }
-        if (feedback != null && !feedback.isEmpty()) {
-            mensagem += " Feedback: " + feedback;
-        }
-        notificacaoService.criarNotificacao(submissao.getAluno().getId(), mensagem, "CORRECAO", saved.getId());
 
         return saved;
     }
 
     @Override
+    @Transactional
     public SubmissaoAtividade marcarComoRecebida(UUID submissaoId) {
         SubmissaoAtividade submissao = submissaoRepository.findById(submissaoId)
                 .orElseThrow(() -> new EntityNotFoundException("Submissão não encontrada."));
@@ -210,5 +208,22 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
         submissao.setDataRecebimento(LocalDateTime.now());
 
         return submissaoRepository.save(submissao);
+    }
+
+    private void validarElegibilidadeSubmissao(Atividade atividade, UUID alunoId) {
+        SaladeAula sala = atividade.getSalaDeAula();
+        boolean membro = sala != null && sala.getUsuarios() != null && sala.getUsuarios().stream()
+                .anyMatch(u -> u.getId().equals(alunoId));
+
+        if (!membro) {
+            throw new SecurityException("Este usuário não pertence à sala dessa atividade.");
+        }
+
+        SubmissaoAtividade existente = submissaoRepository
+                .findByAtividadeIdAndAlunoId(atividade.getId(), alunoId);
+
+        if (existente != null) {
+            throw new IllegalStateException("Este aluno já enviou essa atividade.");
+        }
     }
 }

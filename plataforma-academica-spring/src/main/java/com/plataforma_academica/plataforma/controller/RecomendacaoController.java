@@ -24,7 +24,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/recomendacoes")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class RecomendacaoController {
 
     private final RecomendacaoService recomendacaoService;

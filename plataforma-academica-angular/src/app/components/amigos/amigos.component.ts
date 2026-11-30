@@ -119,21 +119,19 @@ export class AmigosComponent implements OnInit {
 
     console.log('Enviando:', { solicitanteId: this.currentUserId, destinatarioId });
     this.amizadeService.enviarSolicitacao(this.currentUserId, destinatarioId).subscribe({
-      next: (res) => {
-        console.log('Sucesso:', res);
+      next: () => {
         alert('Solicitação enviada!');
         this.carregarDados();
         setTimeout(() => this.carregarUsuarios(), 500);
       },
       error: (err) => {
-        console.error('Erro:', err);
         const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitação';
         alert(mensagem);
       }
     });
   }
 
-  responder(id: string, acao: 'aceitar' | 'recusar'): void {
+  responder(id: string | number, acao: 'aceitar' | 'recusar'): void {
     this.amizadeService.responderSolicitacao(id, acao).subscribe({
       next: () => {
         this.carregarDados();
@@ -147,7 +145,7 @@ export class AmigosComponent implements OnInit {
     });
   }
 
-  remover(id: string): void {
+  remover(id: string | number): void {
     if (!confirm('Deseja remover esta amizade?')) return;
 
     this.amizadeService.recusarSolicitacao(id).subscribe({

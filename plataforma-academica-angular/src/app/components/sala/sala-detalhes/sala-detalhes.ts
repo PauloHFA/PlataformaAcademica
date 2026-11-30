@@ -222,7 +222,7 @@ export class SalaDetalhesComponent implements OnInit {
       conteudo: this.novoComentario,
       autorId: this.usuarioId,
       saladeAulaId: this.sala.id,
-      tipoDestino: 'SALA'
+      tipoDestino: 'SALADEAULA'
     };
     console.log('Adicionando comentário na sala:', comentario);
 
@@ -244,7 +244,7 @@ export class SalaDetalhesComponent implements OnInit {
     });
   }
 
-  deletarComentario(id: string): void {
+  deletarComentario(id: string | number): void {
     if (confirm('Tem certeza que deseja deletar este comentário?')) {
       this.comentarioService.deletar(id).subscribe({
         next: () => {

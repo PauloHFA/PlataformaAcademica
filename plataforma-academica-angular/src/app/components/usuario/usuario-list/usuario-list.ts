@@ -1,11 +1,12 @@
-import { Component, OnInit, OnDestroy, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { UsuarioService } from '../../../services/usuario.service';
-import { AmizadeService } from '../../../services/amizade.service';
-import { Usuario } from '../../../models/usuario.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import { UsuarioService } from '../../../services/usuario.service';
+import { AmizadeService } from '../../../services/amizade.service';
+import { AuthService } from '../../../services/auth.service';
+import { Usuario } from '../../../models/usuario.model';
 
 @Component({
   selector: 'app-usuario-list',
@@ -23,17 +24,18 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
   pendentesIds: Set<string> = new Set();
   termoBusca = '';
   filtroPerfil = 'todos';
-  private destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private usuarioService: UsuarioService,
     private amizadeService: AmizadeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.currentUserId = localStorage.getItem('usuarioId');
+      this.currentUserId = this.authService.getUsuarioId();
     }
     this.carregarDados();
   }
@@ -63,12 +65,7 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
           this.carregando = false;
         },
         error: (err: Error) => {
-          console.error('Erro ao listar usuários', err);
-          if (err.message.includes('conectar ao servidor') || err.message.includes('localhost:8090')) {
-            this.mensagemErro = 'O backend não está respondendo. Verifique se o servidor Spring Boot está rodando e acessível em http://localhost:8090';
-          } else {
-            this.mensagemErro = err.message || 'Erro ao carregar a lista de usuários. Tente novamente mais tarde.';
-          }
+          this.mensagemErro = err.message || 'Erro ao carregar a lista de usuários. Tente novamente mais tarde.';
           this.carregando = false;
           this.usuarios = [];
         }
@@ -84,10 +81,10 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
         next: (amigos) => {
           this.amigosIds.clear();
           amigos.forEach(a => {
-            if (a.solicitanteId === this.currentUserId) {
-              this.amigosIds.add(a.destinatarioId);
+            if (String(a.solicitanteId) === this.currentUserId) {
+              this.amigosIds.add(String(a.destinatarioId));
             } else {
-              this.amigosIds.add(a.solicitanteId);
+              this.amigosIds.add(String(a.solicitanteId));
             }
           });
         },
@@ -104,10 +101,10 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
         next: (pendentes) => {
           this.pendentesIds.clear();
           pendentes.forEach(p => {
-            if (p.solicitanteId === this.currentUserId) {
-              this.pendentesIds.add(p.destinatarioId);
+            if (String(p.solicitanteId) === this.currentUserId) {
+              this.pendentesIds.add(String(p.destinatarioId));
             } else {
-              this.pendentesIds.add(p.solicitanteId);
+              this.pendentesIds.add(String(p.solicitanteId));
             }
           });
         },
@@ -115,13 +112,15 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
       });
   }
 
-  temRelacao(usuarioId: string): boolean {
-    return this.amigosIds.has(usuarioId) || this.pendentesIds.has(usuarioId);
+  temRelacao(usuarioId: string | number): boolean {
+    const key = String(usuarioId);
+    return this.amigosIds.has(key) || this.pendentesIds.has(key);
   }
 
-  getStatusBotao(usuarioId: string): string {
-    if (this.amigosIds.has(usuarioId)) return 'Amigo';
-    if (this.pendentesIds.has(usuarioId)) return 'Pendente';
+  getStatusBotao(usuarioId: string | number): string {
+    const key = String(usuarioId);
+    if (this.amigosIds.has(key)) return 'Amigo';
+    if (this.pendentesIds.has(key)) return 'Pendente';
     return 'Adicionar';
   }
 
@@ -152,7 +151,7 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
 
   getPerfil(usuario: Usuario): string {
     const perfil = (usuario.tipoUsuario || '').toLowerCase();
-    return perfil.includes('prof') ? 'professor' : 'aluno';
+    return perfil.includes('prof') || Boolean(usuario.matricula) ? 'professor' : 'aluno';
   }
 
   getNomeCompleto(usuario: Usuario): string {
@@ -163,11 +162,11 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
     return this.getNomeCompleto(usuario).charAt(0).toUpperCase();
   }
 
-  trackByUsuarioId(index: number, usuario: Usuario): any {
-    return usuario.id || index;
+  trackByUsuarioId(index: number, usuario: Usuario): string | number {
+    return usuario.id ?? index;
   }
 
-  solicitarAmizade(amigoId: string): void {
+  solicitarAmizade(amigoId: string | number): void {
     if (!this.currentUserId) {
       alert('Você precisa estar logado');
       return;
@@ -183,10 +182,10 @@ export class UsuarioListComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           alert('Solicitação de amizade enviada!');
-          this.pendentesIds.add(amigoId);
+          this.pendentesIds.add(String(amigoId));
         },
         error: (err) => {
-          const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitacao';
+          const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitação';
           alert(mensagem);
         }
       });

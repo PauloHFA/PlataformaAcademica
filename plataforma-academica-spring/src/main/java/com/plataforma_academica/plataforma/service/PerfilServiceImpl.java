@@ -49,28 +49,31 @@ public class PerfilServiceImpl implements PerfilService {
      * @throws RuntimeException se o usuário associado não for encontrado.
      */
     @Override
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public Perfil salvar(PerfilDTO dto) {
-        // Passo 1: Validar existência do usuário base
-        if (!usuarioRepository.existsById(dto.getUsuarioId())) {
-            throw new RuntimeException("Usuário não encontrado com ID: " + dto.getUsuarioId());
-        }
+        Usuario usuarioBase = usuarioRepository.findById(dto.getUsuarioId())
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado com ID: " + dto.getUsuarioId()));
 
-        // Passo 2: Buscar perfil existente ou inicializar novo
         Perfil perfil = perfilRepository.findById(dto.getUsuarioId())
                 .orElse(null);
 
-        // Passo 3: Mapear DTO para entidade (criação ou atualização)
         if (perfil == null) {
             perfil = PerfilMapper.toEntity(dto);
-            perfil.setId(dto.getUsuarioId()); // id do perfil é o id do usuario
-            perfil.setVersion(null); // inicializar version para novo perfil (UUID)
+            perfil.setId(usuarioBase.getId());
+            perfil.setVersion(usuarioBase.getVersion());
+            // Preserva credenciais e dados obrigatórios do usuário base
+            perfil.setSenha(usuarioBase.getSenha());
+            perfil.setSenhaHash(usuarioBase.getSenhaHash());
+            if (perfil.getNome() == null || perfil.getNome().isBlank()) {
+                perfil.setNome(usuarioBase.getNome());
+            }
+            if (perfil.getEmail() == null || perfil.getEmail().isBlank()) {
+                perfil.setEmail(usuarioBase.getEmail());
+            }
         } else {
-            // atualizar campos extras e usuario
             perfil.setBio(dto.getBio());
             perfil.setCurso(dto.getCurso());
             perfil.setFotoPerfil(dto.getFotoPerfil());
-            // campos de usuario podem ser atualizados se fornecidos
             if (dto.getNome() != null)
                 perfil.setNome(dto.getNome());
             if (dto.getSobrenome() != null)
@@ -89,14 +92,13 @@ public class PerfilServiceImpl implements PerfilService {
                 perfil.setSite(dto.getSite());
             if (dto.getTelefone() != null)
                 perfil.setTelefone(dto.getTelefone());
-            if (dto.getDataNascimento() != null) {
+            if (dto.getDataNascimento() != null && !dto.getDataNascimento().isBlank()) {
                 perfil.setDataNascimento(java.time.LocalDate.parse(dto.getDataNascimento()));
             }
             if (dto.getDescricao() != null)
                 perfil.setDescricao(dto.getDescricao());
         }
 
-        // Passo 4: Persistir e retornar
         return perfilRepository.save(perfil);
     }
 

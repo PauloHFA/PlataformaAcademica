@@ -1,6 +1,5 @@
 /**
- * Configuração de ambiente para a aplicação
- * Define URLs base e outras configurações
+ * Configuração de ambiente (desenvolvimento local).
  */
 export const environment = {
   production: false,

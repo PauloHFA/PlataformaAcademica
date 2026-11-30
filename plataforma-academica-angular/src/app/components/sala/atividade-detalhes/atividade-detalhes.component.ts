@@ -3,6 +3,8 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../services/auth.service';
 import { SalaService } from '../../../services/sala.service';
 import { SubmissaoAtividadeService } from '../../../services/submissao-atividade.service';
 import { ComentarioService, Comentario } from '../../../services/comentario.service';
@@ -35,7 +37,12 @@ export class AtividadeDetalhesComponent implements OnInit {
   novoComentario = '';
   usuarioId = '';
   isProfessor = false;
+  isAdmin = false;
   usuarioEhCriadorDaSala = false;
+
+  get podeVerTodasSubmissoes(): boolean {
+    return this.isProfessor || this.usuarioEhCriadorDaSala || this.isAdmin;
+  }
 
   getDocumentoTipo(url: string): 'pdf' | 'image' | 'video' | 'other' {
     const ext = url.split('.').pop()?.toLowerCase();
@@ -46,13 +53,27 @@ export class AtividadeDetalhesComponent implements OnInit {
   }
 
   getDocumentoPreviewUrl(url: string): string {
-    const fullUrl = url.startsWith('http://localhost:8090') ? url : 'http://localhost:8090' + url;
-    console.log('Preview URL:', fullUrl);
-    return fullUrl;
+    if (!url) {
+      return '';
+    }
+    const backendOrigin = environment.apiUrl.replace(/\/api\/?$/, '');
+    if (url.startsWith('/')) {
+      return `${backendOrigin}${url}`;
+    }
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch {
+      return '';
+    }
+    return '';
   }
 
   getSafeUrl(url: string): SafeResourceUrl {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(this.getDocumentoPreviewUrl(url));
+    const safePreviewUrl = this.getDocumentoPreviewUrl(url);
+    return this.sanitizer.bypassSecurityTrustResourceUrl(safePreviewUrl || 'about:blank');
   }
 
   constructor(
@@ -62,22 +83,27 @@ export class AtividadeDetalhesComponent implements OnInit {
     private submissaoService: SubmissaoAtividadeService,
     private comentarioService: ComentarioService,
     private salaContext: SalaContextService,
+    private authService: AuthService,
     private sanitizer: DomSanitizer,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.usuarioId = localStorage.getItem('usuarioId') || '';
-      this.isProfessor = localStorage.getItem('isProfessor') === 'true';
+      const usuarioIdStr = this.authService.getUsuarioId();
+      this.usuarioId = usuarioIdStr || '';
+      this.isProfessor = this.authService.isProfessor();
+      this.isAdmin = this.authService.isAdmin();
+      this.currentUserId = usuarioIdStr;
     }
 
-    this.currentUserId = this.getCurrentUserId();
     this.atividadeId = this.route.snapshot.paramMap.get('atividadeId');
     this.salaId = this.route.snapshot.paramMap.get('id');
     if (this.atividadeId) {
       this.carregarAtividade();
-      this.carregarSubmissoes();
+      if (this.podeVerTodasSubmissoes) {
+        this.carregarSubmissoes();
+      }
       this.carregarComentarios();
       if (this.currentUserId) {
         this.carregarMinhaSubmissao();
@@ -86,8 +112,7 @@ export class AtividadeDetalhesComponent implements OnInit {
   }
 
   getCurrentUserId(): string | null {
-    const id = localStorage.getItem('usuarioId');
-    return id ? id : null;
+    return this.authService.getUsuarioId();
   }
 
   carregarAtividade(): void {
@@ -96,14 +121,18 @@ export class AtividadeDetalhesComponent implements OnInit {
     this.salaService.buscarPorId(this.salaId).subscribe({
       next: (s) => {
         this.salaContext.setNomeSala(s.nome);
-        this.usuarioEhCriadorDaSala = s.criadorId === this.currentUserId;
+        this.usuarioEhCriadorDaSala =
+          this.currentUserId !== null && String(s.criadorId) === String(this.currentUserId);
+        if (this.podeVerTodasSubmissoes && this.submissoes.length === 0) {
+          this.carregarSubmissoes();
+        }
       },
       error: () => { }
     });
 
     this.salaService.listarAtividades(this.salaId).subscribe({
       next: (atividades) => {
-        this.atividade = atividades.find(a => a.id === this.atividadeId) || null;
+        this.atividade = atividades.find(a => String(a.id) === String(this.atividadeId)) || null;
         this.carregando = false;
       },
       error: () => {
@@ -138,18 +167,15 @@ export class AtividadeDetalhesComponent implements OnInit {
   carregarComentarios(): void {
     if (!this.atividadeId) return;
 
-    console.log('Carregando comentários da atividade:', this.atividadeId);
     this.comentarioService.listarPorAtividade(this.atividadeId).subscribe({
       next: (c: Comentario[]) => {
-        console.log('Comentários da atividade', this.atividadeId, 'carregados:', c);
         this.comentarios = (c || []).map((comentario: Comentario) => ({
           ...comentario,
           autorNome: comentario.autor?.nome || 'Usuário',
           autorId: comentario.autor?.id || comentario.autorId || ''
         }));
-        console.log('Comentários processados:', this.comentarios);
       },
-      error: (err: any) => console.error('Erro ao listar comentários da atividade', this.atividadeId, ':', err)
+      error: (err: unknown) => console.error('Erro ao listar comentários da atividade', err)
     });
   }
 
@@ -180,7 +206,7 @@ export class AtividadeDetalhesComponent implements OnInit {
     });
   }
 
-  deletarComentario(id: string): void {
+  deletarComentario(id: string | number): void {
     if (confirm('Tem certeza que deseja deletar este comentário?')) {
       this.comentarioService.deletar(id).subscribe({
         next: () => {
@@ -225,7 +251,9 @@ export class AtividadeDetalhesComponent implements OnInit {
         this.minhaSubmissao = response;
         this.descricaoSubmissao = '';
         this.arquivoSubmissao = null;
-        this.carregarSubmissoes();
+        if (this.podeVerTodasSubmissoes) {
+          this.carregarSubmissoes();
+        }
         this.enviandoSubmissao = false;
       },
       error: (err) => {

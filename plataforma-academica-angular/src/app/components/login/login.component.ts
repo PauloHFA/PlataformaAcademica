@@ -1,13 +1,17 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
 import { UsuarioService } from '../../services/usuario.service';
+import { AuthService } from '../../services/auth.service';
 import { LoginResponse } from '../../models/usuario.model';
 
 /**
- * Componente de Login da plataforma
- * Permite que usuários se autentiquem com email e senha
+ * Componente de Login da plataforma.
+ * Autentica via JWT e delega a persistência de sessão ao AuthService.
  */
 @Component({
   selector: 'app-login',
@@ -23,12 +27,15 @@ export class LoginComponent implements OnInit {
   mensagemSucesso = '';
   usuarioLogado: LoginResponse | null = null;
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private formBuilder: FormBuilder,
     private usuarioService: UsuarioService,
+    private authService: AuthService,
     private router: Router,
     private route: ActivatedRoute,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
@@ -36,9 +43,6 @@ export class LoginComponent implements OnInit {
     this.processarRetornoDeAutenticacao();
   }
 
-  /**
-   * Inicializa o formulário reativo com validações
-   */
   private inicializarFormulario(): void {
     this.formulario = this.formBuilder.group({
       email: ['', [Validators.required, Validators.email]],
@@ -46,12 +50,9 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /**
-   * Processa o envio do formulário de login
-   */
   fazerLogin(): void {
     if (this.formulario.invalid) {
-      this.mensagemErro = 'Por favor, preença todos os campos corretamente';
+      this.mensagemErro = 'Por favor, preencha todos os campos corretamente';
       return;
     }
 
@@ -60,52 +61,33 @@ export class LoginComponent implements OnInit {
 
     const { email, senha } = this.formulario.value;
 
-    // Tenta login como professor primeiro
-    this.usuarioService.loginProfessor(email, senha).subscribe({
+    // Tenta login como professor primeiro; se falhar, tenta como usuário padrão
+    this.usuarioService.loginProfessor(email, senha).pipe(
+      catchError(() => this.usuarioService.login(email, senha)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (resposta: LoginResponse) => {
-        console.log('Login como PROFESSOR bem-sucedido');
         this.salvarUsuarioENavegar(resposta);
       },
-      error: () => {
-        // Se falhar, tenta login como usuário normal
-        this.usuarioService.login(email, senha).subscribe({
-          next: (resposta: LoginResponse) => {
-            console.log('Login como USUARIO bem-sucedido');
-            this.salvarUsuarioENavegar(resposta);
-          },
-          error: (erro) => {
-            this.mensagemErro = erro.message || 'Email ou senha incorretos';
-            this.carregando = false;
-          }
-        });
+      error: (erro) => {
+        this.mensagemErro = erro.message || 'Email ou senha incorretos';
+        this.carregando = false;
       }
     });
   }
 
-  /**
-   * Getter para validação do campo email
-   */
   get email() {
     return this.formulario.get('email');
   }
 
-  /**
-   * Getter para validação do campo senha
-   */
   get senha() {
     return this.formulario.get('senha');
   }
 
-  /**
-   * Login com Google (Desabilitado)
-   */
   loginComGoogle(): void {
     this.iniciarLoginSocial('google');
   }
 
-  /**
-   * Login com Facebook (Desabilitado)
-   */
   loginComFacebook(): void {
     this.iniciarLoginSocial('facebook');
   }
@@ -114,51 +96,56 @@ export class LoginComponent implements OnInit {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    window.location.assign(`http://localhost:8090/oauth2/authorization/${provedor}`);
+    const backendOrigin = environment.apiUrl.replace(/\/api\/?$/, '');
+    window.location.assign(`${backendOrigin}/oauth2/authorization/${provedor}`);
   }
 
   private processarRetornoDeAutenticacao(): void {
-    this.route.queryParamMap.subscribe(params => {
-      if (params.get('confirmado') === 'true') {
-        this.mensagemSucesso = 'E-mail confirmado. Você já pode entrar na plataforma.';
-      } else if (params.get('confirmado') === 'false') {
-        this.mensagemErro = 'O link de confirmação é inválido ou expirou.';
-      }
-
-      if (params.get('oauth') === 'sucesso') {
-        const id = params.get('id');
-        const nome = params.get('nome') || 'Usuário';
-        const email = params.get('email') || '';
-        if (id && email && isPlatformBrowser(this.platformId)) {
-          this.salvarUsuarioENavegar({ id, nome, email, matricula: null });
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        if (params.get('confirmado') === 'true') {
+          this.mensagemSucesso = 'E-mail confirmado. Você já pode entrar na plataforma.';
+        } else if (params.get('confirmado') === 'false') {
+          this.mensagemErro = 'O link de confirmação é inválido ou expirou.';
         }
-      } else if (params.get('oauth') === 'erro') {
-        this.mensagemErro = 'Não foi possível concluir o login social.';
-      }
-    });
+
+        const oauthStatus = params.get('oauth');
+        if (oauthStatus === 'sucesso') {
+          const code = params.get('code');
+          if (code && isPlatformBrowser(this.platformId)) {
+            this.carregando = true;
+            this.authService.trocarCodigoOAuth2(code)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (resposta) => {
+                  this.usuarioLogado = resposta;
+                  this.carregando = false;
+                  this.router.navigate(['/feed'], { replaceUrl: true });
+                },
+                error: () => {
+                  this.carregando = false;
+                  this.mensagemErro = 'Código de login social inválido ou expirado.';
+                }
+              });
+          } else {
+            this.mensagemErro = 'Retorno de login social inválido.';
+          }
+        } else if (oauthStatus === 'erro') {
+          this.mensagemErro = 'Não foi possível concluir o login social.';
+        }
+      });
   }
 
-  /**
-   * Salva usuário no localStorage e navega para feed
-   */
-  private salvarUsuarioENavegar(resposta: any): void {
+  private salvarUsuarioENavegar(resposta: LoginResponse): void {
     this.usuarioLogado = resposta;
-    console.log('Login realizado com sucesso!', resposta);
-    console.log('Matricula presente?', resposta.matricula);
-    console.log('isProfessor será:', resposta.matricula ? 'true' : 'false');
+    this.authService.salvarSessao(resposta);
+    this.carregando = false;
 
-    const isAdmin = resposta.email === 'admin';
-
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem('usuario', JSON.stringify(resposta));
-      localStorage.setItem('usuarioId', resposta.id.toString());
-      localStorage.setItem('token', resposta.id.toString());
-      localStorage.setItem('isProfessor', resposta.matricula ? 'true' : 'false');
-      localStorage.setItem('isAdmin', isAdmin ? 'true' : 'false');
-      console.log('localStorage isProfessor:', localStorage.getItem('isProfessor'));
-      console.log('localStorage isAdmin:', localStorage.getItem('isAdmin'));
-    }
-
-    this.router.navigate(['/feed']);
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const safeReturnUrl = returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+      ? returnUrl
+      : '/feed';
+    this.router.navigateByUrl(safeReturnUrl);
   }
 }

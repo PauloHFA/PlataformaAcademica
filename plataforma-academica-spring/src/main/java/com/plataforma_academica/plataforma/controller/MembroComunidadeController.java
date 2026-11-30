@@ -175,6 +175,10 @@ public class MembroComunidadeController {
      */
     @PostMapping
     public ResponseEntity<MembroComunidade> adicionar(@RequestBody MembroComunidade membro) {
+        if (membro == null || membro.getUsuario() == null || membro.getUsuario().getId() == null
+                || membro.getComunidade() == null || membro.getComunidade().getId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
 
         MembroComunidade existente = membroComunidadeService.buscarPorUsuarioEComunidade(
                 membro.getUsuario().getId(),
@@ -183,6 +187,10 @@ public class MembroComunidadeController {
         if (existente != null) {
             return ResponseEntity.status(409).body(existente);
         }
+
+        // Impede escalação de privilégio (ex: envio de papel="ADMIN") no ingresso público
+        membro.setId(null);
+        membro.setPapel("MEMBRO");
 
         MembroComunidade salvo = membroComunidadeService.salvar(membro);
         URI location = URI.create("/api/membrocomunidade/" + salvo.getId());

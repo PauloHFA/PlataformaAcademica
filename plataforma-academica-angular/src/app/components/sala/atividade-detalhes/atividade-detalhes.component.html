@@ -54,7 +54,7 @@
           <div *ngIf="atividade.documentoUrl" class="documento-section">
             <div class="documento-header">
               <strong>📎 Material Anexado</strong>
-              <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" class="btn-download">
+              <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" rel="noopener noreferrer" class="btn-download">
                 📄 Baixar Documento
               </a>
             </div>
@@ -72,7 +72,7 @@
               <div *ngIf="getDocumentoTipo(atividade.documentoUrl) === 'pdf'" class="preview-other">
                 <span class="icon-large">📄</span>
                 <p>Documento PDF anexado</p>
-                <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" class="btn btn-primary">
+                <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
                   👁️ Visualizar PDF
                 </a>
               </div>
@@ -89,7 +89,7 @@
               <div *ngIf="getDocumentoTipo(atividade.documentoUrl) === 'other'" class="preview-other">
                 <span class="icon-large">📄</span>
                 <p>Preview não disponível para este tipo de arquivo</p>
-                <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" class="btn btn-primary">
+                <a [href]="getDocumentoPreviewUrl(atividade.documentoUrl)" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
                   Abrir Documento
                 </a>
               </div>
@@ -187,7 +187,7 @@
             </div>
             <div class="info-row" *ngIf="minhaSubmissao.urlDocumento">
               <strong>Documento:</strong>
-              <a [href]="'http://localhost:8090' + minhaSubmissao.urlDocumento" target="_blank">
+              <a [href]="getDocumentoPreviewUrl(minhaSubmissao.urlDocumento)" target="_blank" rel="noopener noreferrer">
                 🔗 Ver documento
               </a>
             </div>
@@ -202,8 +202,8 @@
           </div>
         </div>
 
-        <!-- Lista de Submissões (para professores) -->
-        <div class="card" *ngIf="submissoes.length > 0">
+        <!-- Lista de Submissões (restrita a professores/criador/admin) -->
+        <div class="card" *ngIf="podeVerTodasSubmissoes && submissoes.length > 0">
           <h2>📊 Submissões ({{ submissoes.length }})</h2>
           <div class="submissoes-list">
             <div *ngFor="let sub of submissoes" class="submissao-item">
@@ -213,7 +213,7 @@
               </div>
               <div class="submissao-body">
                 <p *ngIf="sub.descricao" class="submissao-descricao">{{ sub.descricao }}</p>
-                <a *ngIf="sub.urlDocumento" [href]="'http://localhost:8090' + sub.urlDocumento" target="_blank" class="doc-link">
+                <a *ngIf="sub.urlDocumento" [href]="getDocumentoPreviewUrl(sub.urlDocumento)" target="_blank" rel="noopener noreferrer" class="doc-link">
                   🔗 Ver documento
                 </a>
                 <span *ngIf="sub.nota !== null && sub.nota !== undefined" class="nota-badge">

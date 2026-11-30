@@ -87,15 +87,13 @@ public class SubmissaoAtividadeMapper {
 
         SubmissaoAtividade submissao = new SubmissaoAtividade();
 
-        submissao.setId(dto.getId());
+        // Ignora id, nota e feedback do DTO de entrada para impedir mass assignment / auto-avaliação
         submissao.setAtividade(atividade);
         submissao.setAluno(aluno);
 
         submissao.setUrlDocumento(dto.getUrlDocumento());
         submissao.setDescricao(dto.getDescricao());
         submissao.setDataSubmissao(dto.getDataSubmissao());
-        submissao.setNota(dto.getNota());
-        submissao.setFeedback(dto.getFeedback());
 
         return submissao;
     }

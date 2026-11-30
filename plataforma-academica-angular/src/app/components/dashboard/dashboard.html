@@ -90,7 +90,7 @@
       <div class="chart-card">
         <h3>Notas por Atividade</h3>
         <ul>
-          <li *ngFor="let sub of dashboard.submissoes">{{ sub.atividadeId }}: {{ sub.nota || 'N/A' }}</li>
+          <li *ngFor="let sub of dashboard.submissoes">{{ sub.atividadeId }}: {{ sub.nota ?? 'N/A' }}</li>
         </ul>
       </div>
       <div class="chart-card">

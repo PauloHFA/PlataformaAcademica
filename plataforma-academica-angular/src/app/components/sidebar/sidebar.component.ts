@@ -2,6 +2,7 @@ import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { UsuarioService } from '../../services/usuario.service';
+import { AuthService } from '../../services/auth.service';
 import { NotificacoesComponent } from '../notificacoes/notificacoes.component';
 import { ThemeService } from '../../services/theme.service';
 
@@ -20,6 +21,7 @@ export class SidebarComponent implements OnInit {
 
   constructor(
     private usuarioService: UsuarioService,
+    private authService: AuthService,
     private router: Router,
     private themeService: ThemeService,
     @Inject(PLATFORM_ID) private platformId: Object
@@ -58,11 +60,7 @@ export class SidebarComponent implements OnInit {
   }
 
   logout() {
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem('usuarioId');
-      localStorage.removeItem('token');
-    }
-    this.router.navigate(['/home']);
+    this.authService.logout('/home');
   }
 
   navegarPara(rota: string) {

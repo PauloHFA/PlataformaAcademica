@@ -1,5 +1,6 @@
-<!-- Header Moderno no topo (sempre visível) -->
-<app-header-modern></app-header-modern>
+<!-- Navegação autenticada (Navbar) ou Header público -->
+<app-navbar *ngIf="isLoggedIn"></app-navbar>
+<app-header-modern *ngIf="!isLoggedIn"></app-header-modern>
 
 <!-- Layout para salas com sidebar -->
 <div *ngIf="isSalaPage && isLoggedIn" class="sala-layout">
@@ -11,8 +12,8 @@
   </div>
 </div>
 
-<!-- Layout normal para outras páginas -->
-<div *ngIf="!isSalaPage" [class.with-navbar]="isLoggedIn" [@routeAnimations]>
+<!-- Layout padrão (garante sempre um router-outlet montado) -->
+<div *ngIf="!(isSalaPage && isLoggedIn)" [class.with-navbar]="isLoggedIn" [@routeAnimations]>
   <router-outlet></router-outlet>
 </div>
 

@@ -19,5 +19,5 @@ import java.util.List;
 public interface NotificacaoRepository extends JpaRepository<Notificacao, UUID> {
     List<Notificacao> findByUsuarioIdOrderByDataCriacaoDesc(UUID usuarioId);
 
-    UUID countByUsuarioIdAndLida(UUID usuarioId, Boolean lida);
+    Long countByUsuarioIdAndLida(UUID usuarioId, Boolean lida);
 }

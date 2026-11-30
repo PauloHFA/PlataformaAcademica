@@ -35,7 +35,7 @@ export class AtividadeDetalhesComponent implements OnInit {
 
   comentarios: Comentario[] = [];
   novoComentario = '';
-  usuarioId = 0;
+  usuarioId: string | number = '';
   isProfessor = false;
   isAdmin = false;
   usuarioEhCriadorDaSala = false;
@@ -91,7 +91,7 @@ export class AtividadeDetalhesComponent implements OnInit {
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       const usuarioIdStr = this.authService.getUsuarioId();
-      this.usuarioId = usuarioIdStr ? parseInt(usuarioIdStr, 10) : 0;
+      this.usuarioId = usuarioIdStr || '';
       this.isProfessor = this.authService.isProfessor();
       this.isAdmin = this.authService.isAdmin();
       this.currentUserId = usuarioIdStr;
@@ -118,7 +118,7 @@ export class AtividadeDetalhesComponent implements OnInit {
   carregarAtividade(): void {
     if (!this.salaId || !this.atividadeId) return;
 
-    this.salaService.buscarPorId(Number(this.salaId)).subscribe({
+    this.salaService.buscarPorId(this.salaId).subscribe({
       next: (s) => {
         this.salaContext.setNomeSala(s.nome);
         this.usuarioEhCriadorDaSala =
@@ -130,9 +130,9 @@ export class AtividadeDetalhesComponent implements OnInit {
       error: () => { }
     });
 
-    this.salaService.listarAtividades(Number(this.salaId)).subscribe({
+    this.salaService.listarAtividades(this.salaId).subscribe({
       next: (atividades) => {
-        this.atividade = atividades.find(a => a.id === Number(this.atividadeId)) || null;
+        this.atividade = atividades.find(a => String(a.id) === String(this.atividadeId)) || null;
         this.carregando = false;
       },
       error: () => {
@@ -167,18 +167,15 @@ export class AtividadeDetalhesComponent implements OnInit {
   carregarComentarios(): void {
     if (!this.atividadeId) return;
 
-    console.log('Carregando comentários da atividade:', this.atividadeId);
-    this.comentarioService.listarPorAtividade(Number(this.atividadeId)).subscribe({
+    this.comentarioService.listarPorAtividade(this.atividadeId).subscribe({
       next: (c: Comentario[]) => {
-        console.log('Comentários da atividade', this.atividadeId, 'carregados:', c);
         this.comentarios = (c || []).map((comentario: Comentario) => ({
           ...comentario,
           autorNome: comentario.autor?.nome || 'Usuário',
           autorId: comentario.autor?.id || comentario.autorId || 0
         }));
-        console.log('Comentários processados:', this.comentarios);
       },
-      error: (err: any) => console.error('Erro ao listar comentários da atividade', this.atividadeId, ':', err)
+      error: (err: unknown) => console.error('Erro ao listar comentários da atividade', err)
     });
   }
 
@@ -209,7 +206,7 @@ export class AtividadeDetalhesComponent implements OnInit {
     });
   }
 
-  deletarComentario(id: number): void {
+  deletarComentario(id: string | number): void {
     if (confirm('Tem certeza que deseja deletar este comentário?')) {
       this.comentarioService.deletar(id).subscribe({
         next: () => {

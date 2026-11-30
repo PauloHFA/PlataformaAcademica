@@ -33,6 +33,6 @@ public interface RecomendacaoUsuarioRepository extends JpaRepository<Recomendaca
             @Param("tipo") RecomendacaoUsuario.TipoRecomendacao tipo);
 
     @Query("SELECT COUNT(r) FROM RecomendacaoUsuario r WHERE r.usuario = :usuario AND r.usuarioRecomendado = :usuarioRecomendado AND r.ativo = true")
-    UUID countExistingRecomendacao(@Param("usuario") Usuario usuario,
+    Long countExistingRecomendacao(@Param("usuario") Usuario usuario,
             @Param("usuarioRecomendado") Usuario usuarioRecomendado);
 }

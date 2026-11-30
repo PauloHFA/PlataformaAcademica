@@ -2,6 +2,7 @@ import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 import { SubmissaoAtividadeService } from '../../services/submissao-atividade.service';
 import { SubmissaoAtividade } from '../../models/submissao-atividade.model';
 
@@ -54,7 +55,7 @@ export class SubmissoesAtividadeComponent implements OnInit {
 
   selecionarSubmissao(submissao: SubmissaoAtividade): void {
     this.submissaoSelecionada = submissao;
-    this.nota = submissao.nota || null;
+    this.nota = submissao.nota ?? null;
     this.feedback = submissao.feedback || '';
   }
 
@@ -93,7 +94,8 @@ export class SubmissoesAtividadeComponent implements OnInit {
 
   getDocumentoUrl(url: string): string {
     if (!url) return '';
-    if (url.startsWith('http')) return url;
-    return 'http://localhost:8090' + url;
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    const backendOrigin = environment.apiUrl.replace(/\/api\/?$/, '');
+    return `${backendOrigin}${url.startsWith('/') ? url : '/' + url}`;
   }
 }

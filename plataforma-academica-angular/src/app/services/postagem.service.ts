@@ -1,21 +1,22 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Postagem } from '../models/postagem.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PostagemService {
-  private apiUrl = 'http://localhost:8090/api/postagens';
+  private readonly apiUrl = `${environment.apiUrl}/postagens`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   listarTodas(): Observable<Postagem[]> {
     return this.http.get<Postagem[]>(this.apiUrl);
   }
 
-  buscarPorId(id: number): Observable<Postagem> {
+  buscarPorId(id: string | number): Observable<Postagem> {
     return this.http.get<Postagem>(`${this.apiUrl}/${id}`);
   }
 
@@ -23,34 +24,32 @@ export class PostagemService {
     return this.http.get<Postagem[]>(`${this.apiUrl}/titulo`, { params: { titulo } });
   }
 
-  // Suporta tanto JSON (Postagem) quanto FormData (upload de imagem)
   publicar(postagemOrForm: Postagem | FormData): Observable<Postagem> {
-    // se for FormData, HttpClient detecta automaticamente o Content-Type multipart/form-data
-    return this.http.post<Postagem>(this.apiUrl, postagemOrForm as any);
+    return this.http.post<Postagem>(this.apiUrl, postagemOrForm);
   }
 
-  // Método explícito para uploads multipart (FormData)
   publicarComImagem(form: FormData): Observable<Postagem> {
     return this.http.post<Postagem>(this.apiUrl, form);
   }
 
-  atualizar(id: number, postagem: Postagem): Observable<Postagem> {
+  atualizar(id: string | number, postagem: Postagem): Observable<Postagem> {
     return this.http.put<Postagem>(`${this.apiUrl}/${id}`, postagem);
   }
 
-  deletar(id: number): Observable<void> {
+  deletar(id: string | number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  curtir(id: number, usuarioId: number): Observable<Postagem> {
-    return this.http.post<Postagem>(`${this.apiUrl}/${id}/curtir?usuarioId=${usuarioId}`, null);
+  curtir(id: string | number, usuarioId: string | number): Observable<Postagem> {
+    const params = new HttpParams().set('usuarioId', String(usuarioId));
+    return this.http.post<Postagem>(`${this.apiUrl}/${id}/curtir`, null, { params });
   }
-  
-  verificarCurtida(postagemId: number, usuarioId: number): Observable<boolean> {
+
+  verificarCurtida(postagemId: string | number, usuarioId: string | number): Observable<boolean> {
     return this.http.get<boolean>(`${this.apiUrl}/${postagemId}/curtiu/${usuarioId}`);
   }
 
-  listarDeAmigos(usuarioId: number): Observable<Postagem[]> {
+  listarDeAmigos(usuarioId: string | number): Observable<Postagem[]> {
     return this.http.get<Postagem[]>(`${this.apiUrl}/amigos/${usuarioId}`);
   }
 

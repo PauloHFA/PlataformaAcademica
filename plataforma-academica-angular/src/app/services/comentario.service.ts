@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Comentario } from '../models/comentario.model';
 
 export type { Comentario };
@@ -9,31 +10,31 @@ export type { Comentario };
   providedIn: 'root'
 })
 export class ComentarioService {
-  private apiUrl = 'http://localhost:8090/comentario';
+  private readonly apiUrl = `${environment.apiUrl}/comentario`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   criar(comentario: Comentario): Observable<Comentario> {
     return this.http.post<Comentario>(this.apiUrl, comentario);
   }
 
-  listarPorSala(salaId: number): Observable<Comentario[]> {
+  listarPorSala(salaId: string | number): Observable<Comentario[]> {
     return this.http.get<Comentario[]>(`${this.apiUrl}/sala/${salaId}`);
   }
 
-  listarAtividadesGerais(salaId: number): Observable<Comentario[]> {
+  listarAtividadesGerais(salaId: string | number): Observable<Comentario[]> {
     return this.http.get<Comentario[]>(`${this.apiUrl}/sala/${salaId}/atividades-gerais`);
   }
 
-  listarPorAtividade(atividadeId: number): Observable<Comentario[]> {
+  listarPorAtividade(atividadeId: string | number): Observable<Comentario[]> {
     return this.http.get<Comentario[]>(`${this.apiUrl}/atividade/${atividadeId}`);
   }
 
-  listarPorPostagem(postagemId: number): Observable<Comentario[]> {
+  listarPorPostagem(postagemId: string | number): Observable<Comentario[]> {
     return this.http.get<Comentario[]>(`${this.apiUrl}/postagem/${postagemId}`);
   }
 
-  deletar(id: number): Observable<void> {
+  deletar(id: string | number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }

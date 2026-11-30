@@ -1,7 +1,7 @@
 export interface Amizade {
-  id?: number;
-  solicitanteId: number;
-  destinatarioId: number;
+  id?: string | number;
+  solicitanteId: string | number;
+  destinatarioId: string | number;
   solicitanteNome?: string;
   destinatarioNome?: string;
   status?: 'PENDENTE' | 'ACEITO' | 'RECUSADO';

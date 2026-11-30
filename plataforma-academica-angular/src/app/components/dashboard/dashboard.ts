@@ -1,16 +1,16 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { DashboardService } from '../../services/dashboard.service';
 import { DashboardAluno } from '../../models/dashboard-aluno.model';
 import { DashboardSala, AlunoDashboardResumo } from '../../models/dashboard-sala.model';
 import { Frequencia } from '../../models/frequencia.model';
-import { SalaContextService } from '../../services/sala-context.service';
 import { NotificationService } from '../../services/notification.service';
-import { Subscription } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -23,70 +23,69 @@ export class DashboardComponent implements OnInit, OnDestroy {
   dashboard: DashboardAluno | null = null;
   dashboardSala: DashboardSala | null = null;
   alunosResumo: AlunoDashboardResumo[] = [];
-  alunoSelecionadoId: number | null = null;
+  alunoSelecionadoId: string | number | null = null;
   frequencias: Frequencia[] = [];
-  erro: string = '';
+  erro = '';
   carregando = true;
-  salaId = 0;
+  salaId: string | number = '';
   isProfessor = false;
-  dataInicio: string = '';
-  dataFim: string = '';
+  dataInicio = '';
+  dataFim = '';
 
-  // Dados para gráficos (simplificado)
-  // chartNotasData: any;
-  // chartFrequenciaData: any;
-  // chartOptions: any = {
-  //   responsive: true,
-  //   plugins: {
-  //     legend: {
-  //       position: 'top',
-  //     },
-  //   },
-  // };
-
-  // Notificações
   notificacoes: string[] = [];
-  private notificationSub: Subscription | null = null;
+  private readonly subscriptions = new Subscription();
+  private readonly timeouts: ReturnType<typeof setTimeout>[] = [];
 
   constructor(
     private route: ActivatedRoute,
     private dashboardService: DashboardService,
-    private salaContext: SalaContextService,
-    private notificationService: NotificationService
-  ) {}
+    private notificationService: NotificationService,
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) { }
 
   ngOnInit(): void {
-    this.isProfessor = localStorage.getItem('isProfessor') === 'true';
+    if (!isPlatformBrowser(this.platformId)) {
+      this.carregando = false;
+      return;
+    }
 
-    this.route.paramMap.subscribe(params => {
-      this.salaId = Number(params.get('id'));
-      this.carregarDashboard();
-    });
+    this.isProfessor = this.authService.isProfessor() || this.authService.isAdmin();
 
-    // Inscrever nas notificações
-    const usuarioId = Number(localStorage.getItem('usuarioId') || '0');
+    this.subscriptions.add(
+      this.route.paramMap.subscribe(params => {
+        this.salaId = params.get('id') || '';
+        this.carregarDashboard();
+      })
+    );
+
+    const usuarioId = this.authService.getUsuarioId();
     if (usuarioId) {
-      this.notificationSub = this.notificationService.getNotificacoesUsuario(usuarioId).subscribe((mensagem: string) => {
-        this.notificacoes.push(mensagem);
-        // Auto-remover após 5 segundos
-        setTimeout(() => {
-          this.notificacoes.shift();
-        }, 5000);
-      });
+      this.subscriptions.add(
+        this.notificationService.getNotificacoesUsuario(usuarioId).subscribe((mensagem: string) => {
+          if (!mensagem) {
+            return;
+          }
+          this.notificacoes.push(mensagem);
+          const timer = setTimeout(() => {
+            this.notificacoes.shift();
+          }, 5000);
+          this.timeouts.push(timer);
+        })
+      );
     }
   }
 
   ngOnDestroy(): void {
-    if (this.notificationSub) {
-      this.notificationSub.unsubscribe();
-    }
+    this.subscriptions.unsubscribe();
+    this.timeouts.forEach(timer => clearTimeout(timer));
   }
 
   carregarDashboard(): void {
     this.carregando = true;
     this.erro = '';
-    const inicio = this.dataInicio ? this.dataInicio : undefined;
-    const fim = this.dataFim ? this.dataFim : undefined;
+    const inicio = this.dataInicio || undefined;
+    const fim = this.dataFim || undefined;
 
     if (this.isProfessor) {
       this.dashboard = null;
@@ -94,13 +93,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.carregarDashboardSala(inicio, fim);
       if (this.alunoSelecionadoId) {
         this.carregarDashboardAluno(this.alunoSelecionadoId, inicio, fim);
-      } else {
-        this.carregando = false;
       }
       return;
     }
 
-    const alunoId = Number(localStorage.getItem('usuarioId') || '0');
+    const alunoId = this.authService.getUsuarioId();
     if (!alunoId || !this.salaId) {
       this.erro = 'Aluno ou sala inválidos.';
       this.carregando = false;
@@ -130,7 +127,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  carregarDashboardAluno(alunoId: number, inicio?: string, fim?: string): void {
+  carregarDashboardAluno(alunoId: string | number, inicio?: string, fim?: string): void {
     if (!alunoId || !this.salaId) {
       this.erro = 'Aluno ou sala inválidos.';
       this.carregando = false;
@@ -151,13 +148,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  carregarFrequencias(alunoId: number, inicio?: string, fim?: string): void {
+  carregarFrequencias(alunoId: string | number, inicio?: string, fim?: string): void {
     this.dashboardService.getFrequencias(alunoId, this.salaId, inicio, fim).subscribe({
       next: (freqs) => {
         this.frequencias = freqs;
       },
-      error: (err) => {
-        console.error('Erro ao carregar frequências:', err);
+      error: () => {
+        this.frequencias = [];
       }
     });
   }

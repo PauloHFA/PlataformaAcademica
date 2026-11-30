@@ -1,12 +1,15 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { SalaService } from '../../../services/sala.service';
 import { ComentarioService } from '../../../services/comentario.service';
 import { SalaContextService } from '../../../services/sala-context.service';
+import { AuthService } from '../../../services/auth.service';
 import { Atividade } from '../../../models/atividade.model';
 import { Comentario } from '../../../models/comentario.model';
+
+const EMPTY_COMMENTS: Comentario[] = [];
 
 @Component({
   selector: 'app-atividade-list',
@@ -18,11 +21,11 @@ import { Comentario } from '../../../models/comentario.model';
 export class AtividadeListComponent implements OnInit {
   atividades: Atividade[] = [];
   carregando = true;
-  salaId: number | null = null;
-  comentariosPorAtividade: { [atividadeId: number]: Comentario[] } = {};
-  novoComentarioPorAtividade: { [atividadeId: number]: string } = {};
-  usuarioId: number | null = null;
-  atividadeExpandida: number | null = null;
+  salaId: string | null = null;
+  comentariosPorAtividade: Record<string, Comentario[]> = {};
+  novoComentarioPorAtividade: Record<string, string> = {};
+  usuarioId: string | null = null;
+  atividadeExpandida: string | number | null = null;
   isProfessor = false;
 
   constructor(
@@ -30,78 +33,87 @@ export class AtividadeListComponent implements OnInit {
     private salaService: SalaService,
     private comentarioService: ComentarioService,
     private salaContext: SalaContextService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.salaId = isNaN(id) ? null : id;
+    this.salaId = this.route.snapshot.paramMap.get('id');
     if (isPlatformBrowser(this.platformId)) {
-      const uid = localStorage.getItem('usuarioId');
-      this.usuarioId = uid ? parseInt(uid, 10) : null;
+      this.usuarioId = this.authService.getUsuarioId();
     }
   }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.isProfessor = localStorage.getItem('isProfessor') === 'true';
+      this.isProfessor = this.authService.isProfessor() || this.authService.isAdmin();
     }
-    if (!this.salaId) { this.carregando = false; return; }
+    if (!this.salaId) {
+      this.carregando = false;
+      return;
+    }
     this.salaService.buscarPorId(this.salaId).subscribe({
       next: (s) => this.salaContext.setNomeSala(s.nome),
-      error: () => {}
+      error: () => { }
     });
     this.salaService.listarAtividades(this.salaId).subscribe({
-      next: (a) => { 
+      next: (a) => {
         this.atividades = a || [];
-        this.atividades.forEach(ativ => this.carregarComentarios(ativ.id!));
         this.carregando = false;
       },
-      error: (err: Error) => { console.warn('Erro ao listar atividades', err); this.carregando = false; }
-    });
-  }
-
-  carregarComentarios(atividadeId: number): void {
-    this.comentarioService.listarPorAtividade(atividadeId).subscribe({
-      next: (c: Comentario[]) => { 
-        this.comentariosPorAtividade[atividadeId] = c || [];
-      },
-      error: (err: any) => { 
-        console.error('Erro ao carregar comentários da atividade', atividadeId, err);
+      error: () => {
+        this.carregando = false;
       }
     });
   }
 
-  adicionarComentario(atividadeId: number): void {
-    const texto = this.novoComentarioPorAtividade[atividadeId];
+  carregarComentarios(atividadeId: string | number): void {
+    const key = String(atividadeId);
+    this.comentarioService.listarPorAtividade(atividadeId).subscribe({
+      next: (c: Comentario[]) => {
+        this.comentariosPorAtividade[key] = c || [];
+      },
+      error: () => {
+        this.comentariosPorAtividade[key] = [];
+      }
+    });
+  }
+
+  adicionarComentario(atividadeId: string | number): void {
+    const key = String(atividadeId);
+    const texto = this.novoComentarioPorAtividade[key];
     if (!texto || !texto.trim() || !this.usuarioId) return;
-    const comentario: any = {
+
+    const comentario: Comentario = {
       conteudo: texto,
-      autor: { id: this.usuarioId },
-      atividade: { id: atividadeId },
+      autorId: this.usuarioId,
+      atividadeId,
       tipoDestino: 'ATIVIDADE'
     };
+
     this.comentarioService.criar(comentario).subscribe({
-      next: () => { 
-        this.novoComentarioPorAtividade[atividadeId] = '';
+      next: () => {
+        this.novoComentarioPorAtividade[key] = '';
         this.carregarComentarios(atividadeId);
       },
-      error: (err: any) => {
-        console.error('Erro ao adicionar comentário:', err);
-      }
+      error: () => { }
     });
   }
 
-  deletarComentario(id: number, atividadeId: number): void {
+  deletarComentario(id: string | number, atividadeId: string | number): void {
     this.comentarioService.deletar(id).subscribe({
       next: () => this.carregarComentarios(atividadeId),
-      error: (err: Error) => console.warn('Erro ao deletar comentário', err)
+      error: () => { }
     });
   }
 
-  toggleComentarios(atividadeId: number): void {
-    this.atividadeExpandida = this.atividadeExpandida === atividadeId ? null : atividadeId;
+  toggleComentarios(atividadeId: string | number): void {
+    const isOpening = this.atividadeExpandida !== atividadeId;
+    this.atividadeExpandida = isOpening ? atividadeId : null;
+    if (isOpening && !this.comentariosPorAtividade[String(atividadeId)]) {
+      this.carregarComentarios(atividadeId);
+    }
   }
 
-  getComentarios(atividadeId: number): Comentario[] {
-    return this.comentariosPorAtividade[atividadeId] || [];
+  getComentarios(atividadeId: string | number): Comentario[] {
+    return this.comentariosPorAtividade[String(atividadeId)] || EMPTY_COMMENTS;
   }
 }

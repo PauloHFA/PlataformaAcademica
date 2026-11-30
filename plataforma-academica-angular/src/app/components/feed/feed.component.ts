@@ -245,7 +245,7 @@ export class FeedComponent implements OnInit {
     });
   }
 
-  deletarComentario(comentarioId: number, postagemId: number): void {
+  deletarComentario(comentarioId: string | number, postagemId: number): void {
     if (!confirm('Deseja deletar este comentário?')) return;
 
     this.comentarioService.deletar(comentarioId).subscribe({

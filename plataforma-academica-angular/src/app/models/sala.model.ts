@@ -1,13 +1,10 @@
-/**
- * Modelo SalaDeAula
- */
 export interface SalaDeAula {
-  id?: number;
+  id?: string | number;
   nome: string;
   codigoSala?: string;
-  criadorId?: number;
+  criadorId?: string | number;
   criadorNome?: string;
-  membrosIds?: number[];
+  membrosIds?: (string | number)[];
   membrosNomes?: string[];
-  atividadesIds?: number[];
+  atividadesIds?: (string | number)[];
 }

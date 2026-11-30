@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { SalaService } from '../../../services/sala.service';
 import { UsuarioService } from '../../../services/usuario.service';
+import { AuthService } from '../../../services/auth.service';
 import { Usuario } from '../../../models/usuario.model';
 
 @Component({
@@ -13,26 +14,33 @@ import { Usuario } from '../../../models/usuario.model';
   templateUrl: './sala-adicionar-membro.html',
   styleUrl: './sala-adicionar-membro.css'
 })
-export class SalaAdicionarMembroComponent implements OnInit {
+export class SalaAdicionarMembroComponent implements OnInit, OnDestroy {
   usuarios: Usuario[] = [];
   usuariosFiltrados: Usuario[] = [];
   busca = '';
   carregando = false;
   mensagem = '';
-  salaId: number | null = null;
+  salaId: string | null = null;
+  private redirectTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private route: ActivatedRoute,
     private salaService: SalaService,
     private usuarioService: UsuarioService,
+    private authService: AuthService,
     private router: Router
   ) {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.salaId = isNaN(id) ? null : id;
+    this.salaId = this.route.snapshot.paramMap.get('id');
   }
 
   ngOnInit(): void {
     this.carregarUsuarios();
+  }
+
+  ngOnDestroy(): void {
+    if (this.redirectTimer) {
+      clearTimeout(this.redirectTimer);
+    }
   }
 
   carregarUsuarios(): void {
@@ -66,17 +74,17 @@ export class SalaAdicionarMembroComponent implements OnInit {
   adicionarMembro(membroId: number | string): void {
     if (!this.salaId) return;
 
-    const criadorId = Number(localStorage.getItem('usuarioId'));
+    const criadorId = this.authService.getUsuarioId();
     if (!criadorId) {
       this.mensagem = 'Você precisa estar logado';
       return;
     }
 
     this.carregando = true;
-    this.salaService.adicionarMembro(this.salaId, Number(membroId), Number(criadorId)).subscribe({
+    this.salaService.adicionarMembro(this.salaId, membroId, criadorId).subscribe({
       next: () => {
         this.mensagem = 'Membro adicionado com sucesso';
-        setTimeout(() => this.router.navigate([`/salas/${this.salaId}`]), 1500);
+        this.redirectTimer = setTimeout(() => this.router.navigate([`/salas/${this.salaId}`]), 1500);
       },
       error: (err: Error) => {
         this.mensagem = err.message || 'Erro ao adicionar membro';

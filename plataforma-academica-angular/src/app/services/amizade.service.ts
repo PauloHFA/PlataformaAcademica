@@ -1,43 +1,42 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Amizade } from '../models/amizade.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AmizadeService {
-  private apiUrl = 'http://localhost:8090/api/amizades';
+  private readonly apiUrl = `${environment.apiUrl}/amizades`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
-  enviarSolicitacao(solicitanteId: number, destinatarioId: number): Observable<Amizade> {
-    const payload = { solicitanteId, destinatarioId };
-    console.log('AmizadeService - Enviando:', payload);
-    return this.http.post<Amizade>(this.apiUrl, payload);
+  enviarSolicitacao(solicitanteId: string | number, destinatarioId: string | number): Observable<Amizade> {
+    return this.http.post<Amizade>(this.apiUrl, { solicitanteId, destinatarioId });
   }
 
-  responderSolicitacao(id: number, acao: 'aceitar' | 'recusar'): Observable<Amizade> {
+  responderSolicitacao(id: string | number, acao: 'aceitar' | 'recusar'): Observable<Amizade> {
     return this.http.patch<Amizade>(`${this.apiUrl}/${id}/resposta`, null, { params: { acao } });
   }
 
-  aceitarSolicitacao(id: number): Observable<Amizade> {
+  aceitarSolicitacao(id: string | number): Observable<Amizade> {
     return this.responderSolicitacao(id, 'aceitar');
   }
 
-  recusarSolicitacao(id: number): Observable<Amizade> {
+  recusarSolicitacao(id: string | number): Observable<Amizade> {
     return this.responderSolicitacao(id, 'recusar');
   }
 
-  removerAmizade(id: number): Observable<void> {
+  removerAmizade(id: string | number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  listarPendentes(usuarioId: number): Observable<Amizade[]> {
+  listarPendentes(usuarioId: string | number): Observable<Amizade[]> {
     return this.http.get<Amizade[]>(`${this.apiUrl}/pendentes/${usuarioId}`);
   }
 
-  listarAmigos(usuarioId: number): Observable<Amizade[]> {
+  listarAmigos(usuarioId: string | number): Observable<Amizade[]> {
     return this.http.get<Amizade[]>(`${this.apiUrl}/amigos/${usuarioId}`);
   }
 }

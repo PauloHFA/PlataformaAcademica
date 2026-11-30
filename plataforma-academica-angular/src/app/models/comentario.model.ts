@@ -1,12 +1,12 @@
 export interface Comentario {
-  id?: number;
+  id?: string | number;
   conteudo: string;
-  autorId: number;
+  autorId: string | number;
   autorNome?: string;
-  autor?: { id: number; nome: string };
-  saladeAulaId?: number;
-  atividadeId?: number;
-  postagemId?: number;
+  autor?: { id: string | number; nome: string };
+  saladeAulaId?: string | number;
+  atividadeId?: string | number;
+  postagemId?: string | number;
   tipoDestino?: string;
   dataCriacao?: string;
 }

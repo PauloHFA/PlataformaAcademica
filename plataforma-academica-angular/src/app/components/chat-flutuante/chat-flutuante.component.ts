@@ -1,8 +1,9 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../services/chat.service';
 import { AmizadeService } from '../../services/amizade.service';
+import { AuthService } from '../../services/auth.service';
 import { Mensagem, ConversaChat } from '../../models/mensagem.model';
 
 @Component({
@@ -12,72 +13,77 @@ import { Mensagem, ConversaChat } from '../../models/mensagem.model';
   templateUrl: './chat-flutuante.component.html',
   styleUrl: './chat-flutuante.component.css'
 })
-export class ChatFlutuanteComponent implements OnInit {
+export class ChatFlutuanteComponent implements OnInit, OnDestroy {
   aberto = false;
   conversas: ConversaChat[] = [];
   conversaSelecionada: ConversaChat | null = null;
   mensagens: Mensagem[] = [];
   novaMensagem = '';
-  usuarioId = 0;
+  usuarioId = '';
   carregando = false;
+  private scrollTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private chatService: ChatService,
     private amizadeService: AmizadeService,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) { }
 
-  ngOnInit() {
+  ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      const usuarioIdStr = localStorage.getItem('usuarioId');
-      this.usuarioId = usuarioIdStr ? parseInt(usuarioIdStr, 10) : 0;
+      this.usuarioId = this.authService.getUsuarioId() || '';
       if (this.usuarioId) {
         this.carregarConversas();
       }
     }
   }
 
-  carregarConversas() {
+  ngOnDestroy(): void {
+    if (this.scrollTimer) {
+      clearTimeout(this.scrollTimer);
+    }
+  }
+
+  carregarConversas(): void {
     this.amizadeService.listarAmigos(this.usuarioId).subscribe({
       next: (amizades) => {
         this.conversas = amizades
-          .filter(a => a.solicitanteId === this.usuarioId || a.destinatarioId === this.usuarioId)
+          .filter(a => String(a.solicitanteId) === this.usuarioId || String(a.destinatarioId) === this.usuarioId)
           .map(amizade => {
-            const amigoId = amizade.solicitanteId === this.usuarioId 
-              ? amizade.destinatarioId 
-              : amizade.solicitanteId;
-            const amigoNome = amizade.solicitanteId === this.usuarioId 
-              ? amizade.destinatarioNome || 'Usuário'
-              : amizade.solicitanteNome || 'Usuário';
-            
+            const ehSolicitante = String(amizade.solicitanteId) === this.usuarioId;
             return {
-              usuarioId: amigoId,
-              usuarioNome: amigoNome
+              usuarioId: ehSolicitante ? amizade.destinatarioId : amizade.solicitanteId,
+              usuarioNome: (ehSolicitante ? amizade.destinatarioNome : amizade.solicitanteNome) || 'Usuário'
             };
           });
       },
-      error: () => console.error('Erro ao carregar amigos')
+      error: () => {
+        this.conversas = [];
+      }
     });
   }
 
-  selecionarConversa(conversa: ConversaChat) {
+  selecionarConversa(conversa: ConversaChat): void {
     this.conversaSelecionada = conversa;
     this.carregarMensagens();
   }
 
-  carregarMensagens() {
-    if (!this.conversaSelecionada) return;
+  carregarMensagens(): void {
+    if (!this.conversaSelecionada || !this.usuarioId) return;
     this.chatService.obterMensagens(this.usuarioId, this.conversaSelecionada.usuarioId).subscribe({
       next: (msgs) => {
         this.mensagens = msgs;
-        setTimeout(() => this.scrollParaBaixo(), 100);
+        this.agendarScroll();
       },
-      error: () => console.error('Erro ao carregar mensagens')
+      error: () => {
+        this.mensagens = [];
+      }
     });
   }
 
-  enviarMensagem() {
-    if (!this.novaMensagem.trim() || !this.conversaSelecionada) return;
+  enviarMensagem(): void {
+    if (!this.novaMensagem.trim() || !this.conversaSelecionada || !this.usuarioId) return;
 
     const mensagem: Mensagem = {
       remetenteId: this.usuarioId,
@@ -89,24 +95,33 @@ export class ChatFlutuanteComponent implements OnInit {
       next: (msg) => {
         this.mensagens.push(msg);
         this.novaMensagem = '';
-        setTimeout(() => this.scrollParaBaixo(), 100);
+        this.agendarScroll();
       },
-      error: () => console.error('Erro ao enviar mensagem')
+      error: () => { }
     });
   }
 
-  scrollParaBaixo() {
+  private agendarScroll(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.scrollTimer) {
+      clearTimeout(this.scrollTimer);
+    }
+    this.scrollTimer = setTimeout(() => this.scrollParaBaixo(), 100);
+  }
+
+  scrollParaBaixo(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
     const container = document.querySelector('.mensagens-container');
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
   }
 
-  toggleChat() {
+  toggleChat(): void {
     this.aberto = !this.aberto;
   }
 
-  fecharChat() {
+  fecharChat(): void {
     this.aberto = false;
     this.conversaSelecionada = null;
   }

@@ -1,14 +1,14 @@
 export interface Mensagem {
-  id?: number;
-  remetenteId: number;
-  destinatarioId: number;
+  id?: string | number;
+  remetenteId: string | number;
+  destinatarioId: string | number;
   conteudo: string;
   criadoEm?: string;
   lida?: boolean;
 }
 
 export interface ConversaChat {
-  usuarioId: number;
+  usuarioId: string | number;
   usuarioNome: string;
   ultimaMensagem?: string;
   ultimaAtualizado?: string;

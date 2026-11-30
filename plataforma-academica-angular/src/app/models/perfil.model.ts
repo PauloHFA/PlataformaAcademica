@@ -1,16 +1,10 @@
-/**
- * Modelo de dados para Perfil do Usuário
- * Correspondente aos modelos Java:
- *   - com.plataforma_academica.plataforma.model.Perfil
- *   - com.plataforma_academica.plataforma.dto.PerfilDTO
- */
+import { Usuario } from './usuario.model';
 
 /**
- * DTO para criação e atualização de perfil
- * Contém apenas os campos necessários para o frontend enviar
+ * DTO para criação e atualização de perfil.
  */
 export interface PerfilDTO {
-  id?: number;
+  id?: string | number;
   nome?: string;
   sobrenome?: string;
   email?: string;
@@ -22,18 +16,15 @@ export interface PerfilDTO {
   telefone?: string;
   dataNascimento?: string;
   descricao?: string;
-  avatar?: string; // base64
+  avatar?: string;
   bio?: string;
   curso?: string;
   fotoPerfil?: string;
-  usuarioId?: number;
+  usuarioId?: string | number;
 }
 
-import { Usuario } from './usuario.model';
-
 /**
- * Modelo completo de Perfil retornado pelo backend
- * Herda campos de Usuario e adiciona campos extras
+ * Modelo completo de Perfil retornado pelo backend.
  */
 export interface Perfil extends Usuario {
   bio?: string;
@@ -41,12 +32,4 @@ export interface Perfil extends Usuario {
   fotoPerfil?: string;
   dataCriacao?: string;
   dataAtualizacao?: string;
-}
-
-/**
- * Interface para resposta ao verificar existência de perfil
- */
-export interface PerfilExistenceResponse {
-  existe: boolean;
-  perfil?: Perfil;
 }

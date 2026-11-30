@@ -2,15 +2,14 @@ import { Component, OnInit, OnDestroy, PLATFORM_ID, Inject } from '@angular/core
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { PerfilService } from '../../services/perfil.service';
-import { UsuarioService } from '../../services/usuario.service';
-import { Perfil, PerfilDTO } from '../../models/perfil.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import { PerfilService } from '../../services/perfil.service';
+import { AuthService } from '../../services/auth.service';
+import { Perfil, PerfilDTO } from '../../models/perfil.model';
 
 /**
- * Componente para criar/editar o perfil de um usuário
- * Contém formulário com campos para bio, curso e foto de perfil
+ * Componente para criar/editar o perfil de um usuário (SSR-safe e compatível com UUID).
  */
 @Component({
   selector: 'app-perfil-editar',
@@ -26,63 +25,69 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
   mensagemErro = '';
   mensagemSucesso = '';
   modo: 'criar' | 'editar' = 'criar';
-  usuarioLogado: any = null;
-  perfilId?: number;
+  usuarioLogado: Record<string, any> | null = null;
+  perfilId?: string | number;
   previewFoto: string | null = null;
-  private destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
+  private redirectTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private formBuilder: FormBuilder,
     private perfilService: PerfilService,
-    private usuarioService: UsuarioService,
+    private authService: AuthService,
     private route: ActivatedRoute,
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+    @Inject(PLATFORM_ID) private platformId: object
+  ) { }
 
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      const usuarioId = localStorage.getItem('usuarioId');
-      const usuarioStr = localStorage.getItem('usuario');
+    this.inicializarFormulario();
 
-      if (usuarioId) {
-        try {
-          this.usuarioLogado = usuarioStr ? JSON.parse(usuarioStr) : {};
-          this.usuarioLogado.id = parseInt(usuarioId);
-          this.inicializarFormulario();
-          this.verificarPerfilExistente();
-        } catch (e) {
-          this.mensagemErro = 'Erro ao carregar dados do usuário';
-          this.carregando = false;
-        }
-      } else {
-        this.mensagemErro = 'Você precisa estar logado';
-        this.carregando = false;
-      }
+    if (!isPlatformBrowser(this.platformId)) {
+      this.carregando = false;
+      return;
     }
+
+    const usuarioId = this.authService.getUsuarioId();
+    const usuarioData = this.authService.getUsuario();
+
+    if (!usuarioId) {
+      this.mensagemErro = 'Você precisa estar logado';
+      this.carregando = false;
+      return;
+    }
+
+    this.usuarioLogado = { ...(usuarioData || {}), id: usuarioId };
+    this.carregarEstadoInicial();
   }
 
-  /**
-   * Verifica se o usuário já possui um perfil existente
-   */
-  private verificarPerfilExistente(): void {
-    this.perfilService.buscarPorUsuarioId(this.usuarioLogado.id)
+  private carregarEstadoInicial(): void {
+    const queryId = this.route.snapshot.queryParamMap.get('id');
+    if (queryId) {
+      this.perfilId = queryId;
+      this.modo = 'editar';
+      this.carregarPerfil();
+      return;
+    }
+
+    this.perfilService.buscarPorUsuarioId(this.usuarioLogado!['id'])
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (perfil: Perfil) => {
-          // Perfil existe, redirecionar para editar
-          this.router.navigate(['/perfil/editar'], { queryParams: { id: perfil.id } });
+          // Perfil já existe: entra direto em modo edição sem redirecionar para rota quebrada
+          this.perfilId = perfil.id ?? this.usuarioLogado!['id'];
+          this.modo = 'editar';
+          this.preencherFormularioComPerfil(perfil);
+          this.carregando = false;
         },
-        error: (err: Error) => {
-          // Perfil não existe, verificar modo (criar)
-          this.verificarModo();
+        error: () => {
+          this.modo = 'criar';
+          this.preencherDadosUsuario();
+          this.carregando = false;
         }
       });
   }
 
-  /**
-   * Inicializa o formulário reativo
-   */
   private inicializarFormulario(): void {
     this.formulario = this.formBuilder.group({
       nome: ['', Validators.required],
@@ -103,52 +108,51 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Verifica se está criando ou editando perfil
-   */
-  private verificarModo(): void {
-    this.route.queryParams
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(params => {
-        if (params['id']) {
-          this.perfilId = params['id'];
-          this.modo = 'editar';
-          this.carregarPerfil();
-        } else {
-          this.modo = 'criar';
-          this.preencherDadosUsuario();
-          this.carregando = false;
-        }
-      });
-  }
-
-  /**
-   * Preenche o formulário com dados do usuário logado
-   */
   private preencherDadosUsuario(): void {
-    if (this.usuarioLogado) {
-      this.formulario.patchValue({
-        nome: this.usuarioLogado.nome || '',
-        sobrenome: this.usuarioLogado.sobrenome || '',
-        email: this.usuarioLogado.email || '',
-        instituicaoEnsino: this.usuarioLogado.instituicaoEnsino || '',
-        cep: this.usuarioLogado.cep || '',
-        pais: this.usuarioLogado.pais || '',
-        cidade: this.usuarioLogado.cidade || '',
-        site: this.usuarioLogado.site || '',
-        telefone: this.usuarioLogado.telefone || '',
-        dataNascimento: this.usuarioLogado.dataNascimento || '',
-        descricao: this.usuarioLogado.descricao || '',
-        avatar: this.usuarioLogado.avatarBase64 || this.usuarioLogado.avatarUrl || ''
-      });
-      // Desabilitar email para edição
-      this.formulario.get('email')?.disable();
-    }
+    if (!this.usuarioLogado) return;
+    this.formulario.patchValue({
+      nome: this.usuarioLogado['nome'] || '',
+      sobrenome: this.usuarioLogado['sobrenome'] || '',
+      email: this.usuarioLogado['email'] || '',
+      instituicaoEnsino: this.usuarioLogado['instituicaoEnsino'] || '',
+      cep: this.usuarioLogado['cep'] || '',
+      pais: this.usuarioLogado['pais'] || '',
+      cidade: this.usuarioLogado['cidade'] || '',
+      site: this.usuarioLogado['site'] || '',
+      telefone: this.usuarioLogado['telefone'] || '',
+      dataNascimento: this.usuarioLogado['dataNascimento'] || '',
+      descricao: this.usuarioLogado['descricao'] || '',
+      avatar: this.usuarioLogado['avatarBase64'] || this.usuarioLogado['avatarUrl'] || ''
+    });
+    this.formulario.get('email')?.disable();
   }
 
-  /**
-   * Carrega dados do perfil existente
-   */
+  private preencherFormularioComPerfil(perfil: Perfil): void {
+    this.formulario.patchValue({
+      nome: perfil.nome || '',
+      sobrenome: perfil.sobrenome || '',
+      email: perfil.email || '',
+      instituicaoEnsino: perfil.instituicaoEnsino || '',
+      cep: perfil.cep || '',
+      pais: perfil.pais || '',
+      cidade: perfil.cidade || '',
+      site: perfil.site || '',
+      telefone: perfil.telefone || '',
+      dataNascimento: perfil.dataNascimento || '',
+      descricao: perfil.descricao || '',
+      avatar: perfil.avatarUrl || perfil.avatarBase64 || '',
+      bio: perfil.bio || '',
+      curso: perfil.curso || '',
+      fotoPerfil: perfil.fotoPerfil || ''
+    });
+    if (perfil.fotoPerfil) {
+      this.previewFoto = perfil.fotoPerfil.startsWith('data:') || perfil.fotoPerfil.startsWith('http')
+        ? perfil.fotoPerfil
+        : `data:image/png;base64,${perfil.fotoPerfil}`;
+    }
+    this.formulario.get('email')?.disable();
+  }
+
   private carregarPerfil(): void {
     if (!this.perfilId) return;
 
@@ -156,42 +160,18 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (perfil: Perfil) => {
-          this.formulario.patchValue({
-            nome: perfil.nome || '',
-            sobrenome: perfil.sobrenome || '',
-            email: perfil.email || '',
-            instituicaoEnsino: perfil.instituicaoEnsino || '',
-            cep: perfil.cep || '',
-            pais: perfil.pais || '',
-            cidade: perfil.cidade || '',
-            site: perfil.site || '',
-            telefone: perfil.telefone || '',
-            dataNascimento: perfil.dataNascimento || '',
-            descricao: perfil.descricao || '',
-            avatar: perfil.avatarUrl || perfil.avatarBase64 || '',
-            bio: perfil.bio || '',
-            curso: perfil.curso || '',
-            fotoPerfil: perfil.fotoPerfil || ''
-          });
-          if (perfil.fotoPerfil) {
-            this.previewFoto = perfil.fotoPerfil;
-          }
-          // Desabilitar email para edição
-          this.formulario.get('email')?.disable();
+          this.preencherFormularioComPerfil(perfil);
           this.carregando = false;
         },
-        error: (err: Error) => {
+        error: () => {
           this.mensagemErro = 'Erro ao carregar perfil para edição';
           this.carregando = false;
         }
       });
   }
 
-  /**
-   * Processa envio do formulário
-   */
   salvarPerfil(): void {
-    if (this.formulario.invalid) {
+    if (this.formulario.invalid || !this.usuarioLogado) {
       this.mensagemErro = 'Por favor, preencha todos os campos obrigatórios corretamente';
       return;
     }
@@ -202,7 +182,7 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
 
     const dto: PerfilDTO = {
       ...(this.modo === 'editar' && { id: this.perfilId }),
-      usuarioId: this.usuarioLogado.id,
+      usuarioId: this.usuarioLogado['id'],
       nome: this.formulario.get('nome')?.value || undefined,
       sobrenome: this.formulario.get('sobrenome')?.value || undefined,
       email: this.formulario.get('email')?.value || undefined,
@@ -227,14 +207,13 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
     operacao$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (perfil: Perfil) => {
+        next: () => {
           this.mensagemSucesso = `Perfil ${this.modo === 'criar' ? 'criado' : 'atualizado'} com sucesso!`;
           this.carregandoSalvar = false;
 
-          // Redirecionar para visualizar perfil após 2 segundos
-          setTimeout(() => {
+          this.redirectTimer = setTimeout(() => {
             this.router.navigate(['/perfil']);
-          }, 2000);
+          }, 1500);
         },
         error: (err: Error) => {
           this.mensagemErro = err.message || `Erro ao ${this.modo === 'criar' ? 'criar' : 'atualizar'} perfil`;
@@ -243,24 +222,22 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * Processa upload de foto
-   */
-  onFotoSelecionada(event: any): void {
-    const arquivo = event.target.files[0];
+  onFotoSelecionada(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const arquivo = input?.files?.[0];
     if (arquivo) {
       const leitor = new FileReader();
-      leitor.onload = (e: any) => {
-        this.previewFoto = e.target.result;
-        this.formulario.patchValue({ fotoPerfil: e.target.result });
+      leitor.onload = () => {
+        const result = typeof leitor.result === 'string' ? leitor.result : null;
+        if (result) {
+          this.previewFoto = result;
+          this.formulario.patchValue({ fotoPerfil: result });
+        }
       };
       leitor.readAsDataURL(arquivo);
     }
   }
 
-  /**
-   * Getters para validação
-   */
   get nome() {
     return this.formulario.get('nome');
   }
@@ -278,6 +255,9 @@ export class PerfilEditarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.redirectTimer) {
+      clearTimeout(this.redirectTimer);
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }

@@ -1,7 +1,6 @@
 /* ============================================
-   IMPORT TOKENS ACADÊMICOS
+   ESTILOS GLOBAIS (tokens carregados via angular.json)
    ============================================ */
-@import './styles-tokens.css';
 
 :root {
   /* ==========================================================================
@@ -168,6 +167,26 @@ a:active,
 
 .slide-in {
   animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes scaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
 }
 
 .scale-in {

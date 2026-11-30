@@ -1,44 +1,44 @@
 package com.plataforma_academica.plataforma.model;
 
+import java.util.List;
 import java.util.UUID;
 
-import jakarta.persistence.*;
-import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
-import java.util.List;
-
-/**
- * Entidade JPA que representa o escopo global de Plataforma.
- * 
- * Camada: Persistence / Domain Entity
- * Agrupa usuários e postagens sob uma mesma instância de plataforma.
- * 
- * @see docs/architecture/context-map.md
- */
-@Data
-@Entity
 @Getter
 @Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "nome" })
+@Entity
 @Table(name = "plataforma")
+@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class Plataforma {
-    /** Identificador único da plataforma. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
-    /** Nome descritivo da instância da plataforma. */
-    private String nome; // opcional
+    private String nome;
 
-    /** Lista de usuários vinculados a esta plataforma. */
-    @OneToMany(mappedBy = "plataforma", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    @OneToMany(mappedBy = "plataforma")
     private List<Usuario> usuarios;
 
-    /** Lista de postagens associadas a esta plataforma. */
-    @OneToMany(mappedBy = "plataforma", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    @OneToMany(mappedBy = "plataforma")
     private List<Postagem> postagens;
-
 
     @PrePersist
     public void onCreate() {

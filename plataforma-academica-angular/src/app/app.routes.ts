@@ -1,51 +1,117 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './components/home/home.component';
-import { LoginComponent } from './components/login/login.component';
-import { CadastroComponent } from './components/cadastro/cadastro.component';
-import { UsuarioListComponent } from './components/usuario/usuario-list/usuario-list';
-import { PerfilComponent } from './components/perfil/perfil.component';
-import { PerfilEditarComponent } from './components/perfil-editar/perfil-editar.component';
-import { SalaListComponent } from './components/sala/sala-list/sala-list';
-import { SalaCriarComponent } from './components/sala/sala-criar/sala-criar';
-import { SalaDetalhesComponent } from './components/sala/sala-detalhes/sala-detalhes';
-import { SalaAdicionarMembroComponent } from './components/sala/sala-adicionar-membro/sala-adicionar-membro';
-import { AtividadeCriarComponent } from './components/sala/atividade-criar/atividade-criar';
-import { AtividadeListComponent } from './components/sala/atividade-list/atividade-list';
-import { AtividadeDetalhesComponent } from './components/sala/atividade-detalhes/atividade-detalhes.component';
-import { FeedComponent } from './components/feed/feed.component';
-import { AmigosComponent } from './components/amigos/amigos.component';
-import { SolicitacoesSalaComponent } from './components/solicitacoes-sala/solicitacoes-sala.component';
-import { SubmissoesAtividadeComponent } from './components/submissoes-atividade/submissoes-atividade.component';
-import { DashboardComponent } from './components/dashboard/dashboard';
-import { ComunidadesListComponent } from './comunidades/comunidades-list/comunidades-list.component';
-import { CalendarioAcademicoComponent } from './components/calendario-academico/calendario-academico.component';
 import { authGuard, professorGuard } from './guards/auth.guard';
 
 /**
- * Rotas principais da aplicação SPA protegidas por guards de autenticação e papel.
+ * Rotas principais da aplicação SPA com lazy loading (loadComponent)
+ * e proteção por guards de autenticação e papel.
  */
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
-  { path: 'home', component: HomeComponent },
-  { path: 'login', component: LoginComponent },
-  { path: 'cadastro', component: CadastroComponent },
-  { path: 'usuarios', component: UsuarioListComponent, canActivate: [authGuard] },
-  { path: 'salas', component: SalaListComponent, canActivate: [authGuard] },
-  { path: 'salas/criar', component: SalaCriarComponent, canActivate: [authGuard, professorGuard] },
-  { path: 'salas/:id', component: SalaDetalhesComponent, canActivate: [authGuard] },
-  { path: 'salas/:id/solicitacoes', component: SolicitacoesSalaComponent, canActivate: [authGuard, professorGuard] },
-  { path: 'salas/:id/adicionar-membro', component: SalaAdicionarMembroComponent, canActivate: [authGuard, professorGuard] },
-  { path: 'salas/:id/atividades', component: AtividadeListComponent, canActivate: [authGuard] },
-  { path: 'salas/:id/atividades/criar', component: AtividadeCriarComponent, canActivate: [authGuard, professorGuard] },
-  { path: 'salas/:id/atividades/:atividadeId', component: AtividadeDetalhesComponent, canActivate: [authGuard] },
-  { path: 'salas/:id/atividades/:atividadeId/submissoes', component: SubmissoesAtividadeComponent, canActivate: [authGuard, professorGuard] },
-  { path: 'salas/:id/dashboard', component: DashboardComponent, canActivate: [authGuard] },
-  { path: 'perfil', component: PerfilComponent, canActivate: [authGuard] },
-  { path: 'perfil-criar', component: PerfilEditarComponent, canActivate: [authGuard] },
-  { path: 'perfil-editar', component: PerfilEditarComponent, canActivate: [authGuard] },
-  { path: 'feed', component: FeedComponent, canActivate: [authGuard] },
-  { path: 'amigos', component: AmigosComponent, canActivate: [authGuard] },
-  { path: 'comunidades', component: ComunidadesListComponent, canActivate: [authGuard] },
-  { path: 'calendario', component: CalendarioAcademicoComponent, canActivate: [authGuard] },
+  {
+    path: '',
+    loadComponent: () => import('./components/home/home.component').then(m => m.HomeComponent)
+  },
+  {
+    path: 'home',
+    redirectTo: '',
+    pathMatch: 'full'
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./components/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'cadastro',
+    loadComponent: () => import('./components/cadastro/cadastro.component').then(m => m.CadastroComponent)
+  },
+  {
+    path: 'usuarios',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/usuario/usuario-list/usuario-list').then(m => m.UsuarioListComponent)
+  },
+  {
+    path: 'salas',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/sala/sala-list/sala-list').then(m => m.SalaListComponent)
+  },
+  {
+    path: 'salas/criar',
+    canActivate: [authGuard, professorGuard],
+    loadComponent: () => import('./components/sala/sala-criar/sala-criar').then(m => m.SalaCriarComponent)
+  },
+  {
+    path: 'salas/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/sala/sala-detalhes/sala-detalhes').then(m => m.SalaDetalhesComponent)
+  },
+  {
+    path: 'salas/:id/solicitacoes',
+    canActivate: [authGuard, professorGuard],
+    loadComponent: () => import('./components/solicitacoes-sala/solicitacoes-sala.component').then(m => m.SolicitacoesSalaComponent)
+  },
+  {
+    path: 'salas/:id/adicionar-membro',
+    canActivate: [authGuard, professorGuard],
+    loadComponent: () => import('./components/sala/sala-adicionar-membro/sala-adicionar-membro').then(m => m.SalaAdicionarMembroComponent)
+  },
+  {
+    path: 'salas/:id/atividades',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/sala/atividade-list/atividade-list').then(m => m.AtividadeListComponent)
+  },
+  {
+    path: 'salas/:id/atividades/criar',
+    canActivate: [authGuard, professorGuard],
+    loadComponent: () => import('./components/sala/atividade-criar/atividade-criar').then(m => m.AtividadeCriarComponent)
+  },
+  {
+    path: 'salas/:id/atividades/:atividadeId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/sala/atividade-detalhes/atividade-detalhes.component').then(m => m.AtividadeDetalhesComponent)
+  },
+  {
+    path: 'salas/:id/atividades/:atividadeId/submissoes',
+    canActivate: [authGuard, professorGuard],
+    loadComponent: () => import('./components/submissoes-atividade/submissoes-atividade.component').then(m => m.SubmissoesAtividadeComponent)
+  },
+  {
+    path: 'salas/:id/dashboard',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/dashboard/dashboard').then(m => m.DashboardComponent)
+  },
+  {
+    path: 'perfil',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/perfil/perfil.component').then(m => m.PerfilComponent)
+  },
+  {
+    path: 'perfil-criar',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/perfil-editar/perfil-editar.component').then(m => m.PerfilEditarComponent)
+  },
+  {
+    path: 'perfil-editar',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/perfil-editar/perfil-editar.component').then(m => m.PerfilEditarComponent)
+  },
+  {
+    path: 'feed',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/feed/feed.component').then(m => m.FeedComponent)
+  },
+  {
+    path: 'amigos',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/amigos/amigos.component').then(m => m.AmigosComponent)
+  },
+  {
+    path: 'comunidades',
+    canActivate: [authGuard],
+    loadComponent: () => import('./comunidades/comunidades-list/comunidades-list.component').then(m => m.ComunidadesListComponent)
+  },
+  {
+    path: 'calendario',
+    canActivate: [authGuard],
+    loadComponent: () => import('./components/calendario-academico/calendario-academico.component').then(m => m.CalendarioAcademicoComponent)
+  },
   { path: '**', redirectTo: '' }
 ];

@@ -168,8 +168,23 @@ public class PostagemServiceImpl implements PostagemService {
     }
 
     @Override
+    @Transactional
     public PostagemResponseDTO atualizarResponse(PostagemDTO dto) {
-        return publicarResponse(dto);
+        if (dto.getId() == null) {
+            return publicarResponse(dto);
+        }
+        Postagem existente = postagemRepository.findById(dto.getId())
+                .orElseThrow(() -> new RuntimeException("Postagem não encontrada"));
+        if (dto.getTitulo() != null) {
+            existente.setTitulo(dto.getTitulo());
+        }
+        if (dto.getConteudo() != null) {
+            existente.setConteudo(dto.getConteudo());
+        }
+        if (dto.getImagemUrl() != null) {
+            existente.setImagemUrl(dto.getImagemUrl());
+        }
+        return PostagemMapper.toResponse(postagemRepository.save(existente));
     }
 
     @Override
@@ -220,6 +235,7 @@ public class PostagemServiceImpl implements PostagemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PostagemResponseDTO> listarDeAmigos(UUID usuarioId) {
         List<UUID> amigosIds = amizadeService.listarAmigos(usuarioId)
                 .stream()
@@ -228,19 +244,21 @@ public class PostagemServiceImpl implements PostagemService {
                         : amizade.getSolicitante().getId())
                 .collect(Collectors.toList());
 
-        return postagemRepository.findAll()
+        if (amigosIds.isEmpty()) {
+            return List.of();
+        }
+
+        return postagemRepository.findByAutorIdIn(amigosIds)
                 .stream()
-                .filter(p -> amigosIds.contains(p.getAutor().getId()))
                 .map(PostagemMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PostagemResponseDTO> listarMaisCurtidas() {
-        return postagemRepository.findAll()
+        return postagemRepository.findTop10ByOrderByCurtidasDesc()
                 .stream()
-                .sorted((p1, p2) -> Integer.compare(p2.getCurtidas(), p1.getCurtidas()))
-                .limit(10)
                 .map(PostagemMapper::toResponse)
                 .collect(Collectors.toList());
     }

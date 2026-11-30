@@ -1,7 +1,8 @@
-import { AfterViewInit, Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
+import { AuthService } from '../../services/auth.service';
 import { PerfilSectionComponent } from './sections/perfil-section.component';
 import { SalasSectionComponent } from './sections/salas-section.component';
 import { AtividadesSectionComponent } from './sections/atividades-section.component';
@@ -23,15 +24,19 @@ import { AmigosSectionComponent } from './sections/amigos-section.component';
     ])
   ]
 })
-export class HomeComponent implements OnInit, AfterViewInit {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   title = 'Plataforma Acadêmica';
   isLoggedIn = false;
+  private observer?: IntersectionObserver;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) { }
+  constructor(
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.isLoggedIn = !!localStorage.getItem('usuarioId');
+      this.isLoggedIn = this.authService.isAuthenticated();
     }
   }
 
@@ -45,14 +50,17 @@ export class HomeComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    const observer = new IntersectionObserver((entries) => {
+    this.observer = new IntersectionObserver((entries) => {
       entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
         entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
+        this.observer?.unobserve(entry.target);
       });
     }, { threshold: 0.18 });
 
-    document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
+    document.querySelectorAll('.reveal').forEach((element) => this.observer?.observe(element));
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
   }
 }
-

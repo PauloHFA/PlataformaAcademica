@@ -1,9 +1,12 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
 import { AmizadeService } from '../../services/amizade.service';
 import { UsuarioService } from '../../services/usuario.service';
+import { AuthService } from '../../services/auth.service';
 import { Amizade } from '../../models/amizade.model';
 import { Usuario } from '../../models/usuario.model';
 
@@ -14,7 +17,7 @@ import { Usuario } from '../../models/usuario.model';
   templateUrl: './amigos.component.html',
   styleUrl: './amigos.component.css'
 })
-export class AmigosComponent implements OnInit {
+export class AmigosComponent implements OnInit, OnDestroy {
   currentUserId: string | null = null;
   amigos: Amizade[] = [];
   pendentes: Amizade[] = [];
@@ -24,60 +27,71 @@ export class AmigosComponent implements OnInit {
   carregando = true;
   abaAtiva: 'amigos' | 'pendentes' | 'adicionar' = 'amigos';
 
+  private readonly destroy$ = new Subject<void>();
+
   constructor(
     private amizadeService: AmizadeService,
     private usuarioService: UsuarioService,
+    private authService: AuthService,
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
-    this.currentUserId = this.getCurrentUserId();
+    if (!isPlatformBrowser(this.platformId)) {
+      this.carregando = false;
+      return;
+    }
+    this.currentUserId = this.authService.getUsuarioId();
     if (this.currentUserId) {
       this.carregarDados();
+    } else {
+      this.carregando = false;
     }
   }
 
-  getCurrentUserId(): string | null {
-    if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem('usuarioId');
-    }
-    return null;
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  carregarDados(): void {
+  carregarDados(carregarUsuariosDepois = false): void {
     if (!this.currentUserId) return;
 
     this.carregando = true;
-    this.amizadeService.listarAmigos(this.currentUserId).subscribe({
-      next: (amigos) => {
-        this.amigos = amigos;
-        this.carregando = false;
-      },
-      error: () => {
-        this.carregando = false;
-      }
-    });
-
-    this.amizadeService.listarPendentes(this.currentUserId).subscribe({
-      next: (pendentes) => {
-        this.pendentes = pendentes;
-      },
-      error: () => { }
-    });
+    forkJoin({
+      amigos: this.amizadeService.listarAmigos(this.currentUserId).pipe(catchError(() => of([] as Amizade[]))),
+      pendentes: this.amizadeService.listarPendentes(this.currentUserId).pipe(catchError(() => of([] as Amizade[])))
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: ({ amigos, pendentes }) => {
+          this.amigos = amigos;
+          this.pendentes = pendentes;
+          this.carregando = false;
+          if (carregarUsuariosDepois) {
+            this.carregarUsuarios();
+          }
+        },
+        error: () => {
+          this.carregando = false;
+        }
+      });
   }
 
   carregarUsuarios(): void {
-    this.usuarioService.listarUsuarios().subscribe({
-      next: (usuarios) => {
-        this.usuarios = usuarios.filter(u => {
-          if (u.id === this.currentUserId) return false;
-          return !this.jaTemRelacao(u.id!);
-        });
-        this.usuariosFiltrados = this.usuarios;
-      },
-      error: () => { }
-    });
+    this.usuarioService.listarUsuarios()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (usuarios) => {
+          this.usuarios = usuarios.filter(u => {
+            if (u.id === this.currentUserId) return false;
+            return !this.jaTemRelacao(u.id!);
+          });
+          this.filtrarUsuarios();
+        },
+        error: () => { }
+      });
   }
 
   jaTemRelacao(usuarioId: string): boolean {
@@ -105,8 +119,7 @@ export class AmigosComponent implements OnInit {
   mudarAba(aba: 'amigos' | 'pendentes' | 'adicionar'): void {
     this.abaAtiva = aba;
     if (aba === 'adicionar') {
-      this.carregarDados();
-      setTimeout(() => this.carregarUsuarios(), 500);
+      this.carregarDados(true);
     }
   }
 
@@ -117,48 +130,46 @@ export class AmigosComponent implements OnInit {
   enviarSolicitacao(destinatarioId: string): void {
     if (!this.currentUserId) return;
 
-    console.log('Enviando:', { solicitanteId: this.currentUserId, destinatarioId });
-    this.amizadeService.enviarSolicitacao(this.currentUserId, destinatarioId).subscribe({
-      next: () => {
-        alert('Solicitação enviada!');
-        this.carregarDados();
-        setTimeout(() => this.carregarUsuarios(), 500);
-      },
-      error: (err) => {
-        const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitação';
-        alert(mensagem);
-      }
-    });
+    this.amizadeService.enviarSolicitacao(this.currentUserId, destinatarioId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          alert('Solicitação enviada!');
+          this.carregarDados(true);
+        },
+        error: (err) => {
+          const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitação';
+          alert(mensagem);
+        }
+      });
   }
 
   responder(id: string | number, acao: 'aceitar' | 'recusar'): void {
-    this.amizadeService.responderSolicitacao(id, acao).subscribe({
-      next: () => {
-        this.carregarDados();
-        if (this.usuarios.length) {
-          setTimeout(() => this.carregarUsuarios(), 500);
+    this.amizadeService.responderSolicitacao(id, acao)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.carregarDados(this.usuarios.length > 0);
+        },
+        error: () => {
+          alert('Erro ao responder solicitação');
         }
-      },
-      error: () => {
-        alert('Erro ao responder solicitação');
-      }
-    });
+      });
   }
 
   remover(id: string | number): void {
     if (!confirm('Deseja remover esta amizade?')) return;
 
-    this.amizadeService.recusarSolicitacao(id).subscribe({
-      next: () => {
-        this.carregarDados();
-        if (this.usuarios.length) {
-          setTimeout(() => this.carregarUsuarios(), 500);
+    this.amizadeService.removerAmizade(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.carregarDados(this.usuarios.length > 0);
+        },
+        error: () => {
+          alert('Erro ao remover amizade');
         }
-      },
-      error: () => {
-        alert('Erro ao remover amizade');
-      }
-    });
+      });
   }
 
   getAmigoNome(amizade: Amizade): string {

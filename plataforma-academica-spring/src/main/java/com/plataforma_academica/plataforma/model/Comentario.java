@@ -3,31 +3,26 @@ package com.plataforma_academica.plataforma.model;
 import java.util.UUID;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.time.LocalDateTime;
 
-/**
- * Entidade JPA que representa um Comentário realizado por um usuário.
- * 
- * Camada: Persistence / JPA Entity
- * Pode ser vinculado a diferentes tipos de destino (postagem, atividade ou sala
- * de aula),
- * gerenciado pelo campo discriminador {@link TipoDestinoComentario}.
- */
-@Data
 @Getter
 @Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "tipoDestino", "dataCriacao" })
 @Entity
 @Table(name = "comentarios")
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class Comentario {
     /** Identificador único do comentário. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 

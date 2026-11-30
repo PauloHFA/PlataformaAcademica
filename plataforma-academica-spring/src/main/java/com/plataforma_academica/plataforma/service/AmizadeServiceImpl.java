@@ -55,6 +55,9 @@ public class AmizadeServiceImpl implements AmizadeService {
         if (solicitante.getId().equals(destinatario.getId())) {
             throw new BadRequestException("Não pode enviar solicitação para si mesmo");
         }
+        if (amizadeRepository.existsBetweenUsers(solicitante.getId(), destinatario.getId())) {
+            throw new BadRequestException("Já existe uma solicitação ou amizade entre estes usuários");
+        }
         Amizade amizade = new Amizade();
         amizade.setSolicitante(solicitante);
         amizade.setDestinatario(destinatario);
@@ -81,6 +84,7 @@ public class AmizadeServiceImpl implements AmizadeService {
     }
 
     @Override
+    @Transactional
     public void removerAmizade(UUID amizadeId) {
         Amizade amizade = amizadeRepository.findById(amizadeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Amizade não encontrada"));

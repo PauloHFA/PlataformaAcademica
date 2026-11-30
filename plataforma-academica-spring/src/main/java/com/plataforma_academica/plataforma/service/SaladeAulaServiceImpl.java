@@ -202,12 +202,9 @@ public class SaladeAulaServiceImpl implements SaladeAulaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Atividade> listarAtividadesPorSala(UUID saladeAulaId) {
-        // Geralmente implementado usando um método de Repositório:
-        // findBySalaDeAulaId(saladeAulaId)
-        return atividadeRepository.findAll().stream() // Simulação sem query real
-                .filter(a -> a.getSalaDeAula() != null && a.getSalaDeAula().getId().equals(saladeAulaId))
-                .toList();
+        return atividadeRepository.findBySalaDeAulaId(saladeAulaId);
     }
 
     @Override

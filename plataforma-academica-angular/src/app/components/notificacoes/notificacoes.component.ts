@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Subject, interval, of } from 'rxjs';
+import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { AmizadeService } from '../../services/amizade.service';
-import { UsuarioService } from '../../services/usuario.service';
-import { Subject, interval } from 'rxjs';
-import { takeUntil, switchMap } from 'rxjs/operators';
+import { AuthService } from '../../services/auth.service';
+import { Amizade } from '../../models/amizade.model';
 
 interface Notificacao {
   id: string;
@@ -24,29 +25,34 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
   notificacoes: Notificacao[] = [];
   mostrarDropdown = false;
   currentUserId: string | null = null;
-  private destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private amizadeService: AmizadeService,
-    private usuarioService: UsuarioService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
-      this.currentUserId = localStorage.getItem('usuarioId');
+      this.currentUserId = this.authService.getUsuarioId();
 
       if (this.currentUserId) {
         this.carregarNotificacoes();
-        // Atualizar notificações a cada 30 segundos
+        // Polling resiliente: catchError dentro do switchMap impede encerramento definitivo em falhas transitórias
         interval(30000)
           .pipe(
             takeUntil(this.destroy$),
-            switchMap(() => this.amizadeService.listarPendentes(this.currentUserId!))
+            switchMap(() =>
+              this.amizadeService.listarPendentes(this.currentUserId!).pipe(
+                catchError(() => of(null))
+              )
+            )
           )
-          .subscribe({
-            next: (pendentes) => this.processarPendentes(pendentes),
-            error: (err) => console.error('Erro ao atualizar notificações:', err)
+          .subscribe((pendentes) => {
+            if (pendentes) {
+              this.processarPendentes(pendentes);
+            }
           });
       }
     }
@@ -59,17 +65,16 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (pendentes) => this.processarPendentes(pendentes),
-        error: (err) => console.error('Erro ao carregar notificações:', err)
+        error: () => { }
       });
   }
 
-  private processarPendentes(pendentes: any[]): void {
-    // Filtrar apenas solicitações onde o usuário atual é o destinatário
+  private processarPendentes(pendentes: Amizade[]): void {
     this.notificacoes = pendentes
-      .filter(p => p.destinatarioId === this.currentUserId)
+      .filter(p => String(p.destinatarioId) === this.currentUserId && Boolean(p.id))
       .map(p => ({
-        id: p.id,
-        remetenteId: p.solicitanteId,
+        id: String(p.id),
+        remetenteId: String(p.solicitanteId),
         remetenteNome: p.solicitanteNome || 'Usuário',
         tipo: 'AMIZADE' as const,
         mensagem: `${p.solicitanteNome || 'Alguém'} enviou uma solicitação de amizade`
@@ -87,7 +92,7 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
         next: () => {
           this.notificacoes = this.notificacoes.filter(n => n.id !== notificacao.id);
         },
-        error: (_err: any) => alert('Erro ao aceitar amizade')
+        error: () => alert('Erro ao aceitar amizade')
       });
   }
 
@@ -98,7 +103,7 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
         next: () => {
           this.notificacoes = this.notificacoes.filter(n => n.id !== notificacao.id);
         },
-        error: (_err: any) => alert('Erro ao recusar amizade')
+        error: () => alert('Erro ao recusar amizade')
       });
   }
 

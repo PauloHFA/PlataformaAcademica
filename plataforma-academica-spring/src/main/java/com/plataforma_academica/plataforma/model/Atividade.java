@@ -6,41 +6,25 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Entidade JPA que representa uma Atividade acadêmica dentro de uma sala de
- * aula.
- *
- * Camada: Persistence / JPA Entity (Academic Context)
- * Contexto de Negócio: Tarefas, exercícios e entregáveis criados por
- * professores
- * dentro de uma sala de aula, com data limite, pontuação e submissão vinculada.
- * Padrões aplicados: Aggregate Root (Atividade), Repository Pattern,
- * One-to-Many com Comentario (via JsonManagedReference).
- *
- * Invariantes:
- * - Autor (professor) é obrigatório (nullable = false).
- * - Sala de aula é obrigatória (nullable = false).
- * - Data de entrega deve ser futura no momento da criação (regra de negócio).
- *
- * @see docs/domain/academic_context.md
- * @see REQ-020 (Criação de Atividades)
- */
 @Entity
-@Data
 @Getter
 @Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "titulo", "dataEntrega" })
 @Table(name = "atividade")
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class Atividade {
     /** Identificador único da atividade. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 

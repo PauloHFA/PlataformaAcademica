@@ -58,8 +58,13 @@ public interface AmizadeRepository extends JpaRepository<Amizade, UUID> {
          */
         List<Amizade> findBySolicitanteIdOrDestinatarioId(UUID id1, UUID id2);
 
-        List<Amizade> findBySolicitanteOrDestinatarioAndStatus(Usuario usuario, Usuario usuario1,
-                        Amizade.Status status);
+        @Query("SELECT a FROM Amizade a WHERE (a.solicitante = :usuario OR a.destinatario = :usuario1) AND a.status = :status")
+        List<Amizade> findBySolicitanteOrDestinatarioAndStatus(@Param("usuario") Usuario usuario,
+                        @Param("usuario1") Usuario usuario1,
+                        @Param("status") Amizade.Status status);
+
+        @Query("SELECT COUNT(a) > 0 FROM Amizade a WHERE (a.solicitante.id = :u1 AND a.destinatario.id = :u2) OR (a.solicitante.id = :u2 AND a.destinatario.id = :u1)")
+        boolean existsBetweenUsers(@Param("u1") UUID u1, @Param("u2") UUID u2);
 
         /**
          * Busca todos os amigos aceitos de um usuário através do ID.

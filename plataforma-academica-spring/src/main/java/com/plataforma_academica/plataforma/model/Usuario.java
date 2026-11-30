@@ -3,7 +3,9 @@ package com.plataforma_academica.plataforma.model;
 import java.util.UUID;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -17,7 +19,9 @@ import java.util.List;
  * Utiliza herança do tipo JOINED (tabelas filhas como Professor, Admin, etc.).
  * Contém dados de autenticação, contato e perfil básico.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @ToString(exclude = { "senha", "senhaHash", "tokenConfirmacaoEmail", "tokenConfirmacaoExpiraEm",
         "avatar", "postagens", "comentarios", "atividadesCriadas", "submissões", "plataforma" })
 @Entity
@@ -31,6 +35,7 @@ public class Usuario {
 
     /** Identificador único do usuário. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
@@ -113,7 +118,7 @@ public class Usuario {
     private List<Comentario> comentarios;
 
     // Plataformas em que o usuário está vinculado
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plataforma_id")
     private Plataforma plataforma;
 

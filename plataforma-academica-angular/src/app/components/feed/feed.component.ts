@@ -1,6 +1,8 @@
 import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../../services/auth.service';
 import { PostagemService } from '../../services/postagem.service';
 import { ComentarioService } from '../../services/comentario.service';
 import { BadgeService } from '../../services/badge.service';
@@ -40,7 +42,8 @@ export class FeedComponent implements OnInit {
     private postagemService: PostagemService,
     private comentarioService: ComentarioService,
     private badgeService: BadgeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    private authService: AuthService,
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {
@@ -52,21 +55,16 @@ export class FeedComponent implements OnInit {
   usuarioNome: string | null = null;
 
   getCurrentUserId(): string | null {
-    if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem('usuarioId');
-    }
-    return null;
+    return this.authService.getUsuarioId();
   }
 
   getCurrentUserName(): string | null {
-    if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem('usuarioNome');
-    }
-    return null;
+    return this.authService.getUsuario()?.nome || null;
   }
 
   carregarPostagens(): void {
     this.carregando = true;
+    const backendOrigin = environment.apiUrl.replace(/\/api\/?$/, '');
     let observable;
 
     if (this.filtro === 'amigos' && this.currentUserId) {
@@ -81,7 +79,7 @@ export class FeedComponent implements OnInit {
       map(postagens => postagens.map(p => ({
         ...p,
         imagemUrl: p.imagemUrl && !p.imagemUrl.startsWith('http')
-          ? `http://localhost:8090${p.imagemUrl}`
+          ? `${backendOrigin}${p.imagemUrl}`
           : p.imagemUrl
       }))),
       switchMap(postagensWithImage => {
@@ -109,13 +107,10 @@ export class FeedComponent implements OnInit {
       })
     ).subscribe({
       next: (postagens) => {
-        console.log('Postagens carregadas com badges:', postagens);
         this.postagens = postagens;
-        this.postagens = this.filtro === 'curtidas' ? this.postagens : this.postagens;
         this.carregando = false;
       },
-      error: (err) => {
-        console.error('Erro ao carregar postagens:', err);
+      error: () => {
         this.carregando = false;
       }
     });
@@ -130,8 +125,14 @@ export class FeedComponent implements OnInit {
     if (!id || !this.currentUserId) return;
 
     this.postagemService.curtir(id, this.currentUserId).subscribe({
-      next: () => {
-        this.carregarPostagens();
+      next: (atualizada) => {
+        const idx = this.postagens.findIndex(p => p.id === id);
+        if (idx !== -1 && atualizada) {
+          this.postagens[idx] = {
+            ...this.postagens[idx],
+            curtidas: atualizada.curtidas
+          };
+        }
       },
       error: () => {
         alert('Erro ao curtir');

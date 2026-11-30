@@ -442,7 +442,7 @@
             <label>Arquivo:</label>
             <input type="file" (change)="onArquivoSelecionado($event)" class="form-input">
             <p *ngIf="arquivoSelecionado" class="arquivo-selecionado">
-              Arquivo selecionado: {{ arquivoSelecionado?.name || '' }}
+              Arquivo selecionado: {{ arquivoSelecionado.name }}
             </p>
           </div>
           <div class="form-group">

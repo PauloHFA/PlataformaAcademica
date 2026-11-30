@@ -3,27 +3,26 @@ package com.plataforma_academica.plataforma.model;
 import java.util.UUID;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDate;
 
-/**
- * Entidade JPA que representa o registro de frequência escolar/acadêmica de um
- * aluno.
- * 
- * Camada: Persistence / Domain Entity (Academic Context)
- * Relaciona aluno, sala de aula, data e status de presença.
- * 
- * @see docs/domain/academic_context.md
- * @see REQ-025 (Controle de Frequência em Salas de Aula)
- */
 @Entity
-@Data
-@Table(name = "frequencia")
+@Getter
+@Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "data", "presente" })
+@Table(name = "frequencia", uniqueConstraints = {
+        @UniqueConstraint(columnNames = { "aluno_id", "sala_id", "data" })
+})
 public class Frequencia {
 
     /** Identificador único do registro de frequência. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 

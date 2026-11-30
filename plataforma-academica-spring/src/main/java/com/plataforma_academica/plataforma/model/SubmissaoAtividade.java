@@ -3,36 +3,25 @@ package com.plataforma_academica.plataforma.model;
 import java.util.UUID;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
-/**
- * Entidade JPA que representa a submissão de uma atividade acadêmica por um
- * aluno.
- * 
- * Camada: Persistence / Domain Entity (Academic Context)
- * Contexto de Negócio: Armazena o documento enviado pelo aluno, notas
- * atribuídas,
- * feedback do professor e controle de recebimento/correção.
- * Padrões aplicados: Repository Pattern, Relacionamento ManyToOne com Atividade
- * e Usuario.
- * 
- * @see Atividade
- * @see Usuario
- * @see docs/domain/academic_context.md
- * @see REQ-020 (Submissão e Avaliação de Atividades)
- */
 @Entity
-@Data
 @Getter
 @Setter
-@Table(name = "submissaoatividade")
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "dataSubmissao", "nota", "recebida" })
+@Table(name = "submissaoatividade", uniqueConstraints = {
+        @UniqueConstraint(columnNames = { "atividade_id", "aluno_id" })
+})
 public class SubmissaoAtividade {
     /** Identificador único da submissão. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 

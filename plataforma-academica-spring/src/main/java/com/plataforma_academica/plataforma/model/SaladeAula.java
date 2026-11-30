@@ -3,35 +3,26 @@ package com.plataforma_academica.plataforma.model;
 import java.util.UUID;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import com.plataforma_academica.plataforma.academic.infrastructure.adapter.out.persistence.SalaMembroEntity;
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
-/**
- * Entidade JPA que representa uma sala de aula (turma) dentro da plataforma.
- *
- * Camada: Persistence / Domain Entity (Academic Context)
- * Contexto de Negócio: Espaço de ensino onde professores criam atividades,
- * alunos participam e comentários são publicados no feed.
- * Padrões aplicados: Aggregate Root, Repository Pattern, Many-to-Many
- * (membros).
- *
- * @see docs/domain/academic_context.md
- * @see REQ-018 (Criação de Salas de Aula)
- */
 @Entity
-@Data
 @Getter
 @Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(of = { "id", "nome", "codigoSala" })
 @Table(name = "sala_de_aula")
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class SaladeAula {
     /** Identificador único da sala. */
     @Id
+    @EqualsAndHashCode.Include
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
@@ -69,6 +60,9 @@ public class SaladeAula {
     }
 
     public List<UUID> getUsuarioIds() {
+        if (membros == null) {
+            return List.of();
+        }
         return membros.stream().map(SalaMembroEntity::getUsuarioId).collect(java.util.stream.Collectors.toList());
     }
 

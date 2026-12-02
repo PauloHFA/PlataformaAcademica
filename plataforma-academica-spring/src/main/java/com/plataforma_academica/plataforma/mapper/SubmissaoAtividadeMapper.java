@@ -71,6 +71,7 @@ public class SubmissaoAtividadeMapper {
         response.setDataSubmissao(submissao.getDataSubmissao());
         response.setNota(submissao.getNota());
         response.setFeedback(submissao.getFeedback());
+        response.setRecebida(submissao.getRecebida());
 
         return response;
     }

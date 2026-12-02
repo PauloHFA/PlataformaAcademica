@@ -94,7 +94,7 @@ public class SubmissaoAtividadeController {
         return ResponseEntity.ok(SubmissaoAtividadeMapper.toResponse(corrigida));
     }
 
-    @PutMapping("/{submissaoId}/recebida")
+    @PutMapping({ "/{submissaoId}/recebida", "/marcar-recebida/{submissaoId}" })
     @PreAuthorize("hasAnyRole('PROFESSOR', 'ADMIN')")
     public ResponseEntity<SubmissaoAtividadeResponseDTO> marcarComoRecebida(@PathVariable UUID submissaoId) {
         SubmissaoAtividade atualizada = submissaoService.marcarComoRecebida(submissaoId);

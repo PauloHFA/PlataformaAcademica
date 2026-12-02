@@ -94,7 +94,7 @@ class PerfilServiceImplTest {
 
         // Act & Assert
         RuntimeException exception = assertThrows(RuntimeException.class, () -> perfilService.salvar(dto));
-        assertEquals("Usuário não encontrado com ID: 1", exception.getMessage());
+        assertEquals("Usuário não encontrado com ID: 00000000-0000-0000-0000-000000000001", exception.getMessage());
     }
 
     @Test

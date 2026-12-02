@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 import com.plataforma_academica.plataforma.academic.infrastructure.adapter.out.persistence.SalaMembroEntity;
+import java.util.ArrayList;
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -46,17 +47,27 @@ public class SaladeAula {
     // Usamos uma tabela de junção para mapear a relação de que um usuário pode
     // estar em várias salas.
     @OneToMany(mappedBy = "sala", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SalaMembroEntity> membros; // Lista de membros/alunos
+    private List<SalaMembroEntity> membros = new ArrayList<>(); // Lista de membros/alunos
 
     @Transient
-    private List<Usuario> usuarios;
+    private List<Usuario> usuarios = new ArrayList<>();
+
+    public void setCodigoSala(String codigoSala) {
+        this.codigoSala = codigoSala;
+        if (this.codigo == null && codigoSala != null) {
+            this.codigo = codigoSala;
+        }
+    }
 
     public List<Usuario> getUsuarios() {
+        if (usuarios == null) {
+            usuarios = new ArrayList<>();
+        }
         return usuarios;
     }
 
     public void setUsuarios(List<Usuario> usuarios) {
-        this.usuarios = usuarios;
+        this.usuarios = usuarios != null ? new ArrayList<>(usuarios) : new ArrayList<>();
     }
 
     public List<UUID> getUsuarioIds() {
@@ -82,6 +93,11 @@ public class SaladeAula {
     public void onCreate() {
         if (id == null) {
             id = UUID.randomUUID();
+        }
+        if (codigoSala == null && codigo != null) {
+            codigoSala = codigo;
+        } else if (codigo == null && codigoSala != null) {
+            codigo = codigoSala;
         }
     }
 }

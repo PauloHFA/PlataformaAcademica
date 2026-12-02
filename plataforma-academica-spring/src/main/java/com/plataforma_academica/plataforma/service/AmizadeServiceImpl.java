@@ -48,13 +48,13 @@ public class AmizadeServiceImpl implements AmizadeService {
     @Override
     @Transactional
     public Amizade enviarSolicitacao(AmizadeDTO dto) {
+        if (dto.getSolicitanteId() != null && dto.getSolicitanteId().equals(dto.getDestinatarioId())) {
+            throw new BadRequestException("Não pode enviar solicitação para si mesmo");
+        }
         Usuario solicitante = usuarioRepository.findById(dto.getSolicitanteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Solicitante não encontrado"));
         Usuario destinatario = usuarioRepository.findById(dto.getDestinatarioId())
                 .orElseThrow(() -> new ResourceNotFoundException("Destinatário não encontrado"));
-        if (solicitante.getId().equals(destinatario.getId())) {
-            throw new BadRequestException("Não pode enviar solicitação para si mesmo");
-        }
         if (amizadeRepository.existsBetweenUsers(solicitante.getId(), destinatario.getId())) {
             throw new BadRequestException("Já existe uma solicitação ou amizade entre estes usuários");
         }

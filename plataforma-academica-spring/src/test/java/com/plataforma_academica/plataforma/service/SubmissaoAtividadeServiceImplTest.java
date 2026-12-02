@@ -84,7 +84,7 @@ class SubmissaoAtividadeServiceImplTest {
         assertNotNull(result);
         assertEquals(saved, result);
         verify(submissaoRepository).save(any(SubmissaoAtividade.class));
-        verify(notificacaoService).criarNotificacao(any(UUID), anyString(), anyString(), any(UUID));
+        verify(notificacaoService).criarNotificacao(any(UUID.class), anyString(), anyString(), any(UUID.class));
     }
 
     @Test
@@ -244,7 +244,7 @@ class SubmissaoAtividadeServiceImplTest {
         assertEquals(saved, result);
         assertEquals(nota, result.getNota());
         assertEquals(feedback, result.getFeedback());
-        verify(notificacaoService).criarNotificacao(any(UUID), anyString(), anyString(), any(UUID));
+        verify(notificacaoService).criarNotificacao(any(UUID.class), anyString(), anyString(), any(UUID.class));
     }
 
     @Test

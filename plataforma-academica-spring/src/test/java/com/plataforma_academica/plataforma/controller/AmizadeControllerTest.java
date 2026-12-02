@@ -13,6 +13,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
@@ -27,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
+@WithMockUser(roles = {"USER", "PROFESSOR", "ADMIN"})
 class AmizadeControllerTest {
 
     @Autowired
@@ -67,8 +71,8 @@ class AmizadeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/amizades/1"))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(header().string("Location", "/api/amizades/00000000-0000-0000-0000-000000000001"))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.status").value("PENDENTE"));
     }
 
@@ -166,7 +170,7 @@ class AmizadeControllerTest {
         // Act & Assert
         mockMvc.perform(get("/api/amizades/pendentes/{usuarioId}", usuarioId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].status").value("PENDENTE"));
     }
 
@@ -196,7 +200,7 @@ class AmizadeControllerTest {
         // Act & Assert
         mockMvc.perform(get("/api/amizades/amigos/{usuarioId}", usuarioId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].status").value("ACEITO"));
     }
 }

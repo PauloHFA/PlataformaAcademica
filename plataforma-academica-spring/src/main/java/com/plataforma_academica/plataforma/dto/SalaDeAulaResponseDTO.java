@@ -18,6 +18,7 @@ public class SalaDeAulaResponseDTO {
 
     private UUID id;
     private String nome;
+    private String codigoSala;
 
     private UUID criadorId;
     private String criadorNome; // nome do criador (Ãºtil para exibiÃ§Ã£o)

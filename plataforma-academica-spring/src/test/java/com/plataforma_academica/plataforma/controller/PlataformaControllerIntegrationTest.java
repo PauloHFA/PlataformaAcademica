@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test") // Usa application-test.properties
+@WithMockUser(roles = {"USER", "PROFESSOR", "ADMIN"})
 @Transactional // Garante rollback após cada teste
 class PlataformaControllerIntegrationTest {
 
@@ -69,7 +71,7 @@ class PlataformaControllerIntegrationTest {
         mockMvc.perform(get("/api/plataforma/{id}", salva.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome", is("Fórum Acadêmico")))
-                .andExpect(jsonPath("$.id", is(salva.getId().intValue())));
+                .andExpect(jsonPath("$.id", is(salva.getId().toString())));
     }
 
     @Test
@@ -94,7 +96,7 @@ class PlataformaControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(atualizada)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome", is("Nome Novo")))
-                .andExpect(jsonPath("$.id", is(salva.getId().intValue())));
+                .andExpect(jsonPath("$.id", is(salva.getId().toString())));
     }
 
     @Test

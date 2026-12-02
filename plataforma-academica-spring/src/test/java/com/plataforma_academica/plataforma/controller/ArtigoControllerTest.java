@@ -9,6 +9,7 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.service.ArtigoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ArtigoController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ArtigoControllerTest {
 
     @Autowired
@@ -61,8 +63,8 @@ class ArtigoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/artigos/1"))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(header().string("Location", "/api/artigos/00000000-0000-0000-0000-000000000001"))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.titulo").value("Título do Artigo"));
     }
 
@@ -84,7 +86,7 @@ class ArtigoControllerTest {
         artigo.setConteudo("Conteúdo atualizado");
         artigo.setAutor(autor);
 
-        when(artigoService.editar(anyLong(), any(ArtigoDTO.class))).thenReturn(artigo);
+        when(artigoService.editar(any(UUID.class), any(ArtigoDTO.class))).thenReturn(artigo);
 
         // Act & Assert
         mockMvc.perform(put("/api/artigos/{id}", id)

@@ -4,8 +4,10 @@ import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.plataforma_academica.plataforma.dto.AtividadeDTO;
 import com.plataforma_academica.plataforma.dto.SalaDeAulaDTO;
+import com.plataforma_academica.plataforma.model.Professor;
 import com.plataforma_academica.plataforma.model.SaladeAula;
 import com.plataforma_academica.plataforma.model.Usuario;
+import com.plataforma_academica.plataforma.repository.ProfessorRepository;
 import com.plataforma_academica.plataforma.repository.SaladeAulaRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test") // Usa application-test.properties
+@WithMockUser(roles = {"USER", "PROFESSOR", "ADMIN"})
 @Transactional // Garante rollback após cada teste
 class SaladeAulaControllerIntegrationTest {
 
@@ -45,6 +49,9 @@ class SaladeAulaControllerIntegrationTest {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private ProfessorRepository professorRepository;
+
     @Test
     void listarSalas_DeveRetornarListaVazia_QuandoNenhumaSala() throws Exception {
         mockMvc.perform(get("/api/saladeaula"))
@@ -55,12 +62,13 @@ class SaladeAulaControllerIntegrationTest {
 
     @Test
     void criarSala_DeveCriarSala_QuandoValida() throws Exception {
-        // Setup: criar usuário criador
-        Usuario criador = new Usuario();
+        // Setup: criar professor criador
+        Professor criador = new Professor();
         criador.setNome("Professor Silva");
         criador.setEmail("prof.silva@universidade.edu");
         criador.setSenha("senha123");
-        Usuario salvo = usuarioRepository.save(criador);
+        criador.setMatricula("12345678");
+        Professor salvo = professorRepository.save(criador);
 
         SalaDeAulaDTO dto = new SalaDeAulaDTO();
         dto.setNome("Programação Orientada a Objetos");
@@ -154,12 +162,13 @@ class SaladeAulaControllerIntegrationTest {
 
     @Test
     void criarAtividade_DeveCriarAtividade_QuandoCriadorAutoriza() throws Exception {
-        // Setup: sala e criador
-        Usuario criador = new Usuario();
+        // Setup: sala e criador (professor)
+        Professor criador = new Professor();
         criador.setNome("Prof Ativ");
         criador.setEmail("prof.ativ@edu.com");
         criador.setSenha("123");
-        Usuario criadorSalvo = usuarioRepository.save(criador);
+        criador.setMatricula("87654321");
+        Professor criadorSalvo = professorRepository.save(criador);
 
         SaladeAula sala = new SaladeAula();
         sala.setNome("Sala Atividades");

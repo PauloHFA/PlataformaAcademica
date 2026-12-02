@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test") // Usa application-test.properties
+@WithMockUser(roles = {"USER", "PROFESSOR", "ADMIN"})
 @Transactional // Garante rollback após cada teste
 class MensagemControllerIntegrationTest {
 
@@ -51,8 +53,8 @@ class MensagemControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conteudo", is("Olá, tudo bem?")))
-                .andExpect(jsonPath("$.remetenteId", is(1)))
-                .andExpect(jsonPath("$.destinatarioId", is(2)))
+                .andExpect(jsonPath("$.remetenteId", is("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$.destinatarioId", is("00000000-0000-0000-0000-000000000002")))
                 .andExpect(jsonPath("$.id", notNullValue()));
     }
 

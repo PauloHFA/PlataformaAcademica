@@ -6,9 +6,11 @@ import com.plataforma_academica.plataforma.model.*;
 import com.plataforma_academica.plataforma.repository.AtividadeRepository;
 import com.plataforma_academica.plataforma.repository.SaladeAulaRepository;
 import com.plataforma_academica.plataforma.repository.PostagemRepository;
+import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import com.plataforma_academica.plataforma.service.ComentarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -24,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ComentarioController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ComentarioControllerTest {
 
     @Autowired
@@ -31,6 +34,9 @@ class ComentarioControllerTest {
 
     @MockBean
     private ComentarioService comentarioService;
+
+    @MockBean
+    private UsuarioRepository usuarioRepository;
 
     @MockBean
     private SaladeAulaRepository salaRepository;
@@ -69,9 +75,9 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].conteudo").value("Comentário 1"))
-                .andExpect(jsonPath("$[1].id").value(UUID.fromString("00000000-0000-0000-0000-000000000002")))
+                .andExpect(jsonPath("$[1].id").value("00000000-0000-0000-0000-000000000002"))
                 .andExpect(jsonPath("$[1].conteudo").value("Comentário 2"));
     }
 
@@ -94,7 +100,7 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.conteudo").value("Comentário teste"));
     }
 
@@ -133,6 +139,7 @@ class ComentarioControllerTest {
         comentarioSalvo.setAutor(autor);
         comentarioSalvo.setSaladeAula(sala);
 
+        when(usuarioRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000001"))).thenReturn(Optional.of(autor));
         when(salaRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000001"))).thenReturn(Optional.of(sala));
         when(comentarioService.salvar(any(Comentario.class))).thenReturn(comentarioSalvo);
 
@@ -141,8 +148,8 @@ class ComentarioControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/comentario/1"))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(header().string("Location", "/api/comentario/00000000-0000-0000-0000-000000000001"))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.conteudo").value("Novo comentário"));
     }
 
@@ -159,7 +166,7 @@ class ComentarioControllerTest {
         comentarioAtualizado.setConteudo("Comentário atualizado");
         comentarioAtualizado.setAutor(autor);
 
-        when(comentarioService.atualizar(anyLong(), any(Comentario.class))).thenReturn(comentarioAtualizado);
+        when(comentarioService.atualizar(any(UUID.class), any(Comentario.class))).thenReturn(comentarioAtualizado);
 
         // Act & Assert
         mockMvc.perform(put("/comentario/{id}", id)
@@ -167,7 +174,7 @@ class ComentarioControllerTest {
                         .content(objectMapper.writeValueAsString(comentarioAtualizado)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.conteudo").value("Comentário atualizado"));
     }
 
@@ -178,7 +185,7 @@ class ComentarioControllerTest {
         Comentario comentario = new Comentario();
         comentario.setConteudo("Conteúdo");
 
-        when(comentarioService.atualizar(anyLong(), any(Comentario.class))).thenReturn(null);
+        when(comentarioService.atualizar(any(UUID.class), any(Comentario.class))).thenReturn(null);
 
         // Act & Assert
         mockMvc.perform(put("/comentario/{id}", id)
@@ -238,7 +245,7 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario/sala/{salaId}", salaId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].conteudo").value("Comentário da sala"));
     }
 
@@ -264,7 +271,7 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario/sala/{salaId}/atividades-gerais", salaId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].conteudo").value("Comentário geral"));
     }
 
@@ -289,7 +296,7 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario/atividade/{atividadeId}", atividadeId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].conteudo").value("Comentário da atividade"));
     }
 
@@ -314,7 +321,7 @@ class ComentarioControllerTest {
         mockMvc.perform(get("/comentario/postagem/{postagemId}", postagemId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].conteudo").value("Comentário da postagem"));
     }
 }

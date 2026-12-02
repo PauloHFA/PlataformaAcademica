@@ -54,7 +54,7 @@ class AmizadeServiceImplTest {
 
         when(usuarioRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000001"))).thenReturn(Optional.of(solicitante));
         when(usuarioRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(Optional.of(destinatario));
-        when(amizadeRepository.findBySolicitanteIdAndDestinatarioId(UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(Optional.empty());
+        when(amizadeRepository.existsBetweenUsers(UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(false);
         when(amizadeRepository.save(any(Amizade.class))).thenReturn(amizadeSalva);
 
         // Act
@@ -75,7 +75,7 @@ class AmizadeServiceImplTest {
 
         // Act & Assert
         BadRequestException exception = assertThrows(BadRequestException.class, () -> amizadeService.enviarSolicitacao(dto));
-        assertEquals("Não é possível enviar solicitação para si mesmo.", exception.getMessage());
+        assertEquals("Não pode enviar solicitação para si mesmo", exception.getMessage());
     }
 
     @Test
@@ -127,11 +127,11 @@ class AmizadeServiceImplTest {
 
         when(usuarioRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000001"))).thenReturn(Optional.of(solicitante));
         when(usuarioRepository.findById(UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(Optional.of(destinatario));
-        when(amizadeRepository.findBySolicitanteIdAndDestinatarioId(UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(Optional.of(amizadeExistente));
+        when(amizadeRepository.existsBetweenUsers(UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.fromString("00000000-0000-0000-0000-000000000002"))).thenReturn(true);
 
         // Act & Assert
         BadRequestException exception = assertThrows(BadRequestException.class, () -> amizadeService.enviarSolicitacao(dto));
-        assertEquals("Solicitação já existe.", exception.getMessage());
+        assertEquals("Já existe uma solicitação ou amizade entre estes usuários", exception.getMessage());
     }
 
     @Test
@@ -190,7 +190,7 @@ class AmizadeServiceImplTest {
 
         // Act & Assert
         BadRequestException exception = assertThrows(BadRequestException.class, () -> amizadeService.responderSolicitacao(amizadeId, acao));
-        assertEquals("Ação inválida. Use 'aceitar' ou 'recusar'.", exception.getMessage());
+        assertEquals("Ação inválida", exception.getMessage());
     }
 
     @Test
@@ -207,7 +207,7 @@ class AmizadeServiceImplTest {
 
         // Act & Assert
         BadRequestException exception = assertThrows(BadRequestException.class, () -> amizadeService.responderSolicitacao(amizadeId, acao));
-        assertEquals("Solicitação já foi respondida.", exception.getMessage());
+        assertEquals("Solicitação já respondida", exception.getMessage());
     }
 
     @Test
@@ -263,14 +263,14 @@ class AmizadeServiceImplTest {
         List<Amizade> solicitacoes = List.of(new Amizade());
 
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
-        when(amizadeRepository.findSolicitacoesPendentes(usuarioId)).thenReturn(solicitacoes);
+        when(amizadeRepository.findAmizades(usuario, Amizade.Status.PENDENTE)).thenReturn(solicitacoes);
 
         // Act
         List<Amizade> result = amizadeService.listarSolicitacoesPendentes(usuarioId);
 
         // Assert
         assertEquals(solicitacoes, result);
-        verify(amizadeRepository).findSolicitacoesPendentes(usuarioId);
+        verify(amizadeRepository).findAmizades(usuario, Amizade.Status.PENDENTE);
     }
 
     @Test
@@ -296,14 +296,14 @@ class AmizadeServiceImplTest {
         List<Amizade> amigos = List.of(new Amizade());
 
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
-        when(amizadeRepository.findAmigosAceitos(usuarioId)).thenReturn(amigos);
+        when(amizadeRepository.findAmizades(usuario, Amizade.Status.ACEITO)).thenReturn(amigos);
 
         // Act
         List<Amizade> result = amizadeService.listarAmigos(usuarioId);
 
         // Assert
         assertEquals(amigos, result);
-        verify(amizadeRepository).findAmigosAceitos(usuarioId);
+        verify(amizadeRepository).findAmizades(usuario, Amizade.Status.ACEITO);
     }
 
     @Test

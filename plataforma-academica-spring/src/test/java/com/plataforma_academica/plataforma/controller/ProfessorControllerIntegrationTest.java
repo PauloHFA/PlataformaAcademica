@@ -1,4 +1,5 @@
 package com.plataforma_academica.plataforma.controller;
+import java.util.Map;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,12 +44,13 @@ class ProfessorControllerIntegrationTest {
 
     @Test
     void cadastrar_DeveCadastrarProfessor_QuandoValidoENovo() throws Exception {
-        Professor professor = new Professor();
-        professor.setNome("João");
-        professor.setSobrenome("Silva");
-        professor.setEmail("joao.silva@universidade.edu");
-        professor.setSenha("senha123");
-        professor.setMatricula("12345678");
+        Map<String, Object> professor = Map.of(
+                "nome", "João",
+                "sobrenome", "Silva",
+                "email", "joao.silva@universidade.edu",
+                "senha", "senha123",
+                "matricula", "12345678"
+        );
 
         mockMvc.perform(post("/api/professores/cadastro")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -72,12 +74,13 @@ class ProfessorControllerIntegrationTest {
         professorRepository.save(existente);
 
         // Tentativa de cadastrar com mesmo email
-        Professor novo = new Professor();
-        novo.setNome("Maria");
-        novo.setSobrenome("Oliveira");
-        novo.setEmail("maria.prof@universidade.edu");
-        novo.setSenha("senha456");
-        novo.setMatricula("11223344");
+        Map<String, Object> novo = Map.of(
+                "nome", "Maria",
+                "sobrenome", "Oliveira",
+                "email", "maria.prof@universidade.edu",
+                "senha", "senha456",
+                "matricula", "11223344"
+        );
 
         mockMvc.perform(post("/api/professores/cadastro")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -97,15 +100,16 @@ class ProfessorControllerIntegrationTest {
         Professor salvo = professorRepository.save(professor);
 
         // Login com credenciais corretas
-        Professor loginData = new Professor();
-        loginData.setEmail("carlos.prof@universidade.edu");
-        loginData.setSenha("minhaSenha");
+        Map<String, Object> loginData = Map.of(
+                "email", "carlos.prof@universidade.edu",
+                "senha", "minhaSenha"
+        );
 
         mockMvc.perform(post("/api/professores/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginData)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id", is(salvo.getId().intValue())))
+                .andExpect(jsonPath("$.id", is(salvo.getId().toString())))
                 .andExpect(jsonPath("$.nome", is("Carlos")))
                 .andExpect(jsonPath("$.email", is("carlos.prof@universidade.edu")))
                 .andExpect(jsonPath("$.matricula", is("11111111")));
@@ -122,9 +126,10 @@ class ProfessorControllerIntegrationTest {
         professorRepository.save(professor);
 
         // Login com email incorreto
-        Professor loginData = new Professor();
-        loginData.setEmail("ana.errado@universidade.edu");
-        loginData.setSenha("senhaAna");
+        Map<String, Object> loginData = Map.of(
+                "email", "ana.errado@universidade.edu",
+                "senha", "senhaAna"
+        );
 
         mockMvc.perform(post("/api/professores/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -144,9 +149,10 @@ class ProfessorControllerIntegrationTest {
         professorRepository.save(professor);
 
         // Login com senha incorreta
-        Professor loginData = new Professor();
-        loginData.setEmail("roberto.prof@universidade.edu");
-        loginData.setSenha("senhaErrada");
+        Map<String, Object> loginData = Map.of(
+                "email", "roberto.prof@universidade.edu",
+                "senha", "senhaErrada"
+        );
 
         mockMvc.perform(post("/api/professores/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -158,12 +164,13 @@ class ProfessorControllerIntegrationTest {
     @Test
     void fluxoCompleto_DeveCadastrarELogar_QuandoDadosValidos() throws Exception {
         // Cadastrar professor
-        Professor professor = new Professor();
-        professor.setNome("Fernanda");
-        professor.setSobrenome("Costa");
-        professor.setEmail("fernanda.costa@universidade.edu");
-        professor.setSenha("fernanda123");
-        professor.setMatricula("44444444");
+        Map<String, Object> professor = Map.of(
+                "nome", "Fernanda",
+                "sobrenome", "Costa",
+                "email", "fernanda.costa@universidade.edu",
+                "senha", "fernanda123",
+                "matricula", "44444444"
+        );
 
         mockMvc.perform(post("/api/professores/cadastro")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -173,9 +180,10 @@ class ProfessorControllerIntegrationTest {
                 .andExpect(jsonPath("$.matricula", is("44444444")));
 
         // Login com dados cadastrados
-        Professor loginData = new Professor();
-        loginData.setEmail("fernanda.costa@universidade.edu");
-        loginData.setSenha("fernanda123");
+        Map<String, Object> loginData = Map.of(
+                "email", "fernanda.costa@universidade.edu",
+                "senha", "fernanda123"
+        );
 
         mockMvc.perform(post("/api/professores/login")
                         .contentType(MediaType.APPLICATION_JSON)

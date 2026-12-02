@@ -66,6 +66,7 @@ public class SalaDeAulaMapper {
 
         response.setId(sala.getId());
         response.setNome(sala.getNome());
+        response.setCodigoSala(sala.getCodigoSala());
 
         // Criador
         if (sala.getCriador() != null) {

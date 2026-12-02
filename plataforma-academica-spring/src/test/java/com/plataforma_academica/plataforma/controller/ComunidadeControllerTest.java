@@ -9,6 +9,7 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.service.ComunidadeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ComunidadeController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ComunidadeControllerTest {
 
     @Autowired
@@ -61,7 +63,7 @@ class ComunidadeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/comunidades/1"))
+                .andExpect(header().string("Location", "/api/comunidades/00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.nome").value("Comunidade de Matemática"));
     }
 

@@ -31,6 +31,9 @@ class NotificacaoServiceImplTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private NotificacaoServiceImpl notificacaoService;
 
@@ -171,7 +174,7 @@ class NotificacaoServiceImplTest {
     void contarNaoLidas_DeveRetornarContagem() {
         // Arrange
         UUID usuarioId = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        UUID expectedCount = UUID.fromString("00000000-0000-0000-0000-000000000005");
+        Long expectedCount = 5L;
 
         when(notificacaoRepository.countByUsuarioIdAndLida(usuarioId, false)).thenReturn(expectedCount);
 

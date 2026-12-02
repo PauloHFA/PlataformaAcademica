@@ -7,6 +7,7 @@ import com.plataforma_academica.plataforma.model.Perfil;
 import com.plataforma_academica.plataforma.service.PerfilService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(PerfilController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PerfilControllerTest {
 
     @Autowired
@@ -54,10 +56,10 @@ class PerfilControllerTest {
         mockMvc.perform(get("/api/perfis"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].nome").value("João Silva"))
                 .andExpect(jsonPath("$[0].bio").value("Bio do João"))
-                .andExpect(jsonPath("$[1].id").value(UUID.fromString("00000000-0000-0000-0000-000000000002")))
+                .andExpect(jsonPath("$[1].id").value("00000000-0000-0000-0000-000000000002"))
                 .andExpect(jsonPath("$[1].nome").value("Maria Santos"))
                 .andExpect(jsonPath("$[1].bio").value("Bio da Maria"));
     }
@@ -86,7 +88,7 @@ class PerfilControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.nome").value("João Silva"))
                 .andExpect(jsonPath("$.bio").value("Nova bio"))
                 .andExpect(jsonPath("$.curso").value("Engenharia"))
@@ -109,7 +111,7 @@ class PerfilControllerTest {
         mockMvc.perform(get("/api/perfis/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.nome").value("João Silva"))
                 .andExpect(jsonPath("$.bio").value("Bio do João"))
                 .andExpect(jsonPath("$.curso").value("Engenharia"));
@@ -140,7 +142,7 @@ class PerfilControllerTest {
         perfilAtualizado.setBio("Bio atualizada");
         perfilAtualizado.setCurso("Novo curso");
 
-        when(perfilService.atualizar(anyLong(), any(PerfilDTO.class))).thenReturn(perfilAtualizado);
+        when(perfilService.atualizar(any(UUID.class), any(PerfilDTO.class))).thenReturn(perfilAtualizado);
 
         // Act & Assert
         mockMvc.perform(put("/api/perfis/{id}", id)
@@ -148,7 +150,7 @@ class PerfilControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.bio").value("Bio atualizada"))
                 .andExpect(jsonPath("$.curso").value("Novo curso"));
     }
@@ -175,9 +177,9 @@ class PerfilControllerTest {
         mockMvc.perform(get("/api/perfis/curso/{curso}", curso))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$[0].id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$[0].curso").value(curso))
-                .andExpect(jsonPath("$[1].id").value(UUID.fromString("00000000-0000-0000-0000-000000000002")))
+                .andExpect(jsonPath("$[1].id").value("00000000-0000-0000-0000-000000000002"))
                 .andExpect(jsonPath("$[1].curso").value(curso));
     }
 
@@ -196,7 +198,7 @@ class PerfilControllerTest {
         mockMvc.perform(get("/api/perfis/usuario/{usuarioId}", usuarioId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"))
                 .andExpect(jsonPath("$.nome").value("João Silva"))
                 .andExpect(jsonPath("$.bio").value("Bio do João"));
     }

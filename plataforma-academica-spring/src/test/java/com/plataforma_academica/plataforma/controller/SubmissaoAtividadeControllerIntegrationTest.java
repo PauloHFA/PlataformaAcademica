@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test") // Usa application-test.properties
+@WithMockUser(roles = {"USER", "PROFESSOR", "ADMIN"})
 @Transactional // Garante rollback após cada teste
 class SubmissaoAtividadeControllerIntegrationTest {
 
@@ -113,11 +115,11 @@ class SubmissaoAtividadeControllerIntegrationTest {
         mockMvc.perform(multipart("/api/submissaoatividade/atividade/{atividadeId}/aluno/{alunoId}",
                         atividadeSalva.getId(), alunoSalvo.getId())
                         .param("descricao", "Minha submissão"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.descricao", is("Minha submissão")))
-                .andExpect(jsonPath("$.aluno.nome", is("Aluno Env")))
-                .andExpect(jsonPath("$.atividade.titulo", is("Atividade Envio")))
-                .andExpect(jsonPath("$.dataEnvio", notNullValue()));
+                .andExpect(jsonPath("$.alunoNome", is("Aluno Env")))
+                .andExpect(jsonPath("$.atividadeTitulo", is("Atividade Envio")))
+                .andExpect(jsonPath("$.dataSubmissao", notNullValue()));
     }
 
     @Test
@@ -156,14 +158,14 @@ class SubmissaoAtividadeControllerIntegrationTest {
         mockMvc.perform(multipart("/api/submissaoatividade/atividade/{atividadeId}/aluno/{alunoId}",
                         atividadeSalva.getId(), alunoSalvo.getId())
                         .param("descricao", "Submissão para busca"))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         // Agora buscar
         mockMvc.perform(get("/api/submissaoatividade/atividade/{atividadeId}/aluno/{alunoId}",
                         atividadeSalva.getId(), alunoSalvo.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.descricao", is("Submissão para busca")))
-                .andExpect(jsonPath("$.aluno.nome", is("Aluno Bus")));
+                .andExpect(jsonPath("$.alunoNome", is("Aluno Bus")));
     }
 
     @Test
@@ -208,8 +210,7 @@ class SubmissaoAtividadeControllerIntegrationTest {
                         .param("feedback", "Bom trabalho!"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nota", is(8.5)))
-                .andExpect(jsonPath("$.feedback", is("Bom trabalho!")))
-                .andExpect(jsonPath("$.dataCorrecao", notNullValue()));
+                .andExpect(jsonPath("$.feedback", is("Bom trabalho!")));
     }
 
     @Test

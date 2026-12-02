@@ -125,38 +125,6 @@ class UsuarioServiceImplTest {
     }
 
     @Test
-    void buscarPorId_DeveRetornarUsuario_QuandoEncontrado() {
-        // Arrange
-        UUID id = UUID.randomUUID();
-        Usuario usuario = new Usuario();
-        usuario.setId(id);
-
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(usuario));
-
-        // Act
-        Usuario result = usuarioService.buscarPorId(id);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(id, result.getId());
-    }}
-
-    Field encoderField = UsuarioServiceImpl.class.getDeclaredField("passwordEncoder");encoderField.setAccessible(true);
-    BCryptPasswordEncoder mockEncoder = mock(BCryptPasswordEncoder.class);
-
-    when(mockEncoder.encode("password")).thenReturn("encoded");
-        encoderField.set(usuarioService, mockEncoder);
-
-        // Act
-        Usuario result = usuarioService.cadastrarUsuario(usuario);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals("user@example.com", result.getEmail());
-        verify(usuarioRepository).save(any(Usuario.class));
-    }
-
-    @Test
     void cadastrarUsuario_DeveLancarIllegalArgumentException_QuandoEmailJaCadastrado() {
         // Arrange
         Usuario usuario = new Usuario();

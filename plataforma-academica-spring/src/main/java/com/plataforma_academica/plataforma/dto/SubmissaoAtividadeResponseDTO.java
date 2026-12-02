@@ -31,5 +31,6 @@ public class SubmissaoAtividadeResponseDTO {
 
     private Double nota;
     private String feedback;
+    private Boolean recebida;
 }
 

@@ -7,6 +7,7 @@ import com.plataforma_academica.plataforma.dto.PostagemResponseDTO;
 import com.plataforma_academica.plataforma.service.PostagemService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(PostagemController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PostagemControllerTest {
 
     @Autowired
@@ -57,7 +59,7 @@ class PostagemControllerTest {
         mockMvc.perform(get("/api/postagens/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.id").value(id));
+                .andExpect(jsonPath("$.id").value(id.toString()));
     }
 
     @Test
@@ -114,8 +116,8 @@ class PostagemControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/postagens/1"))
-                .andExpect(jsonPath("$.id").value(UUID.fromString("00000000-0000-0000-0000-000000000001")));
+                .andExpect(header().string("Location", "/api/postagens/00000000-0000-0000-0000-000000000001"))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000001"));
     }
 
     @Test
@@ -136,7 +138,7 @@ class PostagemControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id));
+                .andExpect(jsonPath("$.id").value(id.toString()));
     }
 
     @Test
@@ -164,7 +166,7 @@ class PostagemControllerTest {
         mockMvc.perform(post("/api/postagens/{id}/curtir", id)
                         .param("usuarioId", usuarioId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id));
+                .andExpect(jsonPath("$.id").value(id.toString()));
     }
 
     @Test

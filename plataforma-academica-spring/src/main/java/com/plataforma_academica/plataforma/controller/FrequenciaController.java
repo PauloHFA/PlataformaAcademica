@@ -5,6 +5,7 @@ import java.util.UUID;
 import com.plataforma_academica.plataforma.dto.FrequenciaRequestDTO;
 import com.plataforma_academica.plataforma.model.Frequencia;
 import com.plataforma_academica.plataforma.service.FrequenciaService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +35,7 @@ public class FrequenciaController {
     }
 
     @PostMapping("/registrar")
-    public ResponseEntity<?> registrarFrequencia(@RequestBody FrequenciaRequestDTO dto) {
+    public ResponseEntity<?> registrarFrequencia(@Valid @RequestBody FrequenciaRequestDTO dto) {
         if (dto.getAlunoId() == null || dto.getSalaId() == null || dto.getData() == null || dto.getPresente() == null) {
             return ResponseEntity.badRequest().body("Campos obrigatórios ausentes: alunoId, salaId, data, presente.");
         }

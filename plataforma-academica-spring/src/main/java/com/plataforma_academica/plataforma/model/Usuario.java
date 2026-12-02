@@ -97,11 +97,10 @@ public class Usuario {
     @Column(name = "token_confirmacao_expira_em")
     private java.time.LocalDateTime tokenConfirmacaoExpiraEm;
 
-    @Lob
     @JsonIgnore
+    @Column(columnDefinition = "BYTEA")
     private byte[] avatar;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String fotoPerfil;
 

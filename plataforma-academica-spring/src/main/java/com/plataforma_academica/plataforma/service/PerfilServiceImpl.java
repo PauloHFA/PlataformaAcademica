@@ -8,6 +8,7 @@ import com.plataforma_academica.plataforma.model.Perfil;
 import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.PerfilRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -51,6 +52,8 @@ public class PerfilServiceImpl implements PerfilService {
     @Override
     @Transactional
     public Perfil salvar(PerfilDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getUsuarioId(),
+                "Você só pode criar ou editar o seu próprio perfil.");
         Usuario usuarioBase = usuarioRepository.findById(dto.getUsuarioId())
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado com ID: " + dto.getUsuarioId()));
 
@@ -113,6 +116,8 @@ public class PerfilServiceImpl implements PerfilService {
     @Override
     @Transactional
     public Perfil atualizar(UUID id, PerfilDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(id,
+                "Você só pode atualizar o seu próprio perfil.");
         // Passo 1: Localizar perfil ou falhar
         Perfil perfil = perfilRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Perfil não encontrado"));

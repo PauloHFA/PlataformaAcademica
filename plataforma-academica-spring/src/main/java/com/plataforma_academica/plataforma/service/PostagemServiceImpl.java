@@ -14,6 +14,7 @@ import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import com.plataforma_academica.plataforma.repository.CurtidaRepository;
 import com.plataforma_academica.plataforma.repository.ComentarioRepository;
 import com.plataforma_academica.plataforma.model.Curtida;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,6 +75,8 @@ public class PostagemServiceImpl implements PostagemService {
 
     @Override
     public PostagemDTO publicar(PostagemDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getAutorId(),
+                "Você não tem permissão para publicar em nome de outro usuário.");
 
         Usuario autor = usuarioRepository.findById(dto.getAutorId())
                 .orElseThrow(() -> new RuntimeException("Autor não encontrado"));
@@ -121,6 +124,9 @@ public class PostagemServiceImpl implements PostagemService {
     public void deletar(UUID id) {
         Postagem postagem = postagemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Postagem não encontrada"));
+        UUID autorId = postagem.getAutor() != null ? postagem.getAutor().getId() : null;
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Apenas o autor ou um administrador pode excluir esta postagem.");
         // Deletar comentários relacionados à postagem
         comentarioRepository.deleteByPostagemId(id);
         // Deletar curtidas relacionadas à postagem
@@ -131,6 +137,8 @@ public class PostagemServiceImpl implements PostagemService {
 
     @Override
     public PostagemResponseDTO publicarResponse(PostagemDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getAutorId(),
+                "Você não tem permissão para publicar em nome de outro usuário.");
         Usuario autor = usuarioRepository.findById(dto.getAutorId())
                 .orElseThrow(() -> new RuntimeException("Autor não encontrado"));
 
@@ -175,6 +183,9 @@ public class PostagemServiceImpl implements PostagemService {
         }
         Postagem existente = postagemRepository.findById(dto.getId())
                 .orElseThrow(() -> new RuntimeException("Postagem não encontrada"));
+        UUID autorId = existente.getAutor() != null ? existente.getAutor().getId() : null;
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Apenas o autor ou um administrador pode editar esta postagem.");
         if (dto.getTitulo() != null) {
             existente.setTitulo(dto.getTitulo());
         }

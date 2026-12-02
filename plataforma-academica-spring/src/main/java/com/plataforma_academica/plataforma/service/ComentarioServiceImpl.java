@@ -6,6 +6,9 @@ import com.plataforma_academica.plataforma.dto.ComentarioDTO;
 import com.plataforma_academica.plataforma.mapper.ComentarioMapper;
 import com.plataforma_academica.plataforma.model.*;
 import com.plataforma_academica.plataforma.repository.*;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +31,8 @@ import java.util.List;
 @Service
 @Transactional
 public class ComentarioServiceImpl implements ComentarioService {
+
+    private static final Logger log = LoggerFactory.getLogger(ComentarioServiceImpl.class);
 
     @Autowired
     private ComentarioRepository comentarioRepository;
@@ -52,16 +57,15 @@ public class ComentarioServiceImpl implements ComentarioService {
      */
     @Override
     public Comentario salvar(Comentario comentario) {
-        // Passo 1: Define a data de criação se não informada
+        if (comentario.getAutor() != null && comentario.getAutor().getId() != null) {
+            CurrentUserSecurity.requireOwnerOrAdmin(comentario.getAutor().getId(),
+                    "Você não tem permissão para comentar em nome de outro usuário.");
+        }
         if (comentario.getDataCriacao() == null) {
             comentario.setDataCriacao(java.time.LocalDateTime.now());
         }
-        // Passo 2: Log para rastreamento de conteúdo e contexto
-        System.out.println("Salvando comentário: " + comentario.getConteudo());
-        System.out
-                .println("Sala: " + (comentario.getSaladeAula() != null ? comentario.getSaladeAula().getId() : "null"));
-        System.out.println("Tipo destino: " + comentario.getTipoDestino());
-        // Passo 3: Persiste o comentário
+        log.debug("Salvando comentário destino={} salaId={}", comentario.getTipoDestino(),
+                comentario.getSaladeAula() != null ? comentario.getSaladeAula().getId() : null);
         return comentarioRepository.save(comentario);
     }
 
@@ -83,15 +87,31 @@ public class ComentarioServiceImpl implements ComentarioService {
             return null;
         }
 
+        UUID autorId = existente.getAutor() != null ? existente.getAutor().getId() : null;
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Apenas o autor ou um administrador pode editar este comentário.");
+
         existente.setConteudo(comentarioAtualizado.getConteudo());
-        existente.setAutor(comentarioAtualizado.getAutor());
-        existente.setPostagem(comentarioAtualizado.getPostagem());
+        if (existente.getAutor() == null && comentarioAtualizado.getAutor() != null) {
+            existente.setAutor(comentarioAtualizado.getAutor());
+        }
+        if (comentarioAtualizado.getPostagem() != null) {
+            existente.setPostagem(comentarioAtualizado.getPostagem());
+        }
 
         return comentarioRepository.save(existente);
     }
 
     @Override
     public void deletar(UUID id) {
+        if (CurrentUserSecurity.getAuthenticatedUser().isPresent()) {
+            Comentario existente = comentarioRepository.findById(id).orElse(null);
+            if (existente != null) {
+                UUID autorId = existente.getAutor() != null ? existente.getAutor().getId() : null;
+                CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                        "Apenas o autor ou um administrador pode excluir este comentário.");
+            }
+        }
         comentarioRepository.deleteById(id);
     }
 
@@ -112,6 +132,8 @@ public class ComentarioServiceImpl implements ComentarioService {
 
     @Override
     public Comentario salvarComentario(ComentarioDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getAutorId(),
+                "Você não tem permissão para comentar em nome de outro usuário.");
         // Carregar autor
         Usuario autor = usuarioRepository.findById(dto.getAutorId())
                 .orElseThrow(() -> new RuntimeException("Autor não encontrado"));

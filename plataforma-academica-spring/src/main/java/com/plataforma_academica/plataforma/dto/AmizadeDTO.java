@@ -19,10 +19,10 @@ public class AmizadeDTO {
 
     private UUID id;
 
-    @NotNull(message = "ID do solicitante Ã© obrigatÃ³rio")
+    @NotNull(message = "ID do solicitante é obrigatório")
     private UUID solicitanteId;
 
-    @NotNull(message = "ID do destinatÃ¡rio Ã© obrigatÃ³rio")
+    @NotNull(message = "ID do destinatário é obrigatório")
     private UUID destinatarioId;
 
     private String status;

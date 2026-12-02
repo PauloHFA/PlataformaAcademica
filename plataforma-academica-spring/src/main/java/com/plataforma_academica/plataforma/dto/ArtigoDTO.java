@@ -2,23 +2,25 @@ package com.plataforma_academica.plataforma.dto;
 
 import java.util.UUID;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
 
 /**
- * DTO de transferÃªncia para criaÃ§Ã£o/atualizaÃ§Ã£o de Artigos.
- * 
- * Camada: Presentation / DTO (Academic Context)
- * 
- * @see Artigo
- * @see ArtigoMapper
+ * DTO de transferência para criação/atualização de Artigos.
  */
 @Data
 public class ArtigoDTO {
 
     private UUID id;
+
+    @NotBlank(message = "Título do artigo é obrigatório")
+    @Size(max = 255, message = "Título deve ter no máximo 255 caracteres")
     private String titulo;
+
+    @NotBlank(message = "Conteúdo do artigo é obrigatório")
     private String conteudo;
 
     // InformaÃ§Ãµes resumidas do autor

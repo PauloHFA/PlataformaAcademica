@@ -54,7 +54,7 @@ public class Comentario {
     @Column(nullable = false)
     private TipoDestinoComentario tipoDestino;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String conteudo;
 
     @Column(nullable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")

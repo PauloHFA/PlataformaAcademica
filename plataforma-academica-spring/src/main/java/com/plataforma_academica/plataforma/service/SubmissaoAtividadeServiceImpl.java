@@ -18,6 +18,7 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.AtividadeRepository;
 import com.plataforma_academica.plataforma.repository.SubmissaoAtividadeRespository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -56,6 +57,8 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     @Override
     @Transactional
     public SubmissaoAtividade enviarSubmissao(UUID atividadeId, UUID alunoId, SubmissaoAtividade submissao) {
+        CurrentUserSecurity.requireOwnerOrAdmin(alunoId,
+                "Você só pode enviar submissões em seu próprio nome.");
         Atividade atividade = atividadeRepository.findById(atividadeId)
                 .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
 
@@ -102,6 +105,8 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     @Transactional
     public SubmissaoAtividade enviarSubmissaoComArquivo(UUID atividadeId, UUID alunoId, String descricao,
             MultipartFile arquivo) {
+        CurrentUserSecurity.requireOwnerOrAdmin(alunoId,
+                "Você só pode enviar submissões em seu próprio nome.");
         Atividade atividade = atividadeRepository.findById(atividadeId)
                 .orElseThrow(() -> new EntityNotFoundException("Atividade não encontrada."));
 
@@ -134,6 +139,8 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     @Override
     @Transactional(readOnly = true)
     public List<SubmissaoAtividade> listarSubmissoesPorAluno(UUID alunoId) {
+        CurrentUserSecurity.requireOwnerOrProfessorOrAdmin(alunoId,
+                "Acesso negado às submissões de outro aluno.");
         usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
 
@@ -143,6 +150,8 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     @Override
     @Transactional(readOnly = true)
     public List<SubmissaoAtividade> listarSubmissoesPorAlunoESala(UUID alunoId, UUID salaId) {
+        CurrentUserSecurity.requireOwnerOrProfessorOrAdmin(alunoId,
+                "Acesso negado às submissões de outro aluno.");
         usuarioRepository.findById(alunoId)
                 .orElseThrow(() -> new EntityNotFoundException("Aluno não encontrado."));
 
@@ -152,6 +161,8 @@ public class SubmissaoAtividadeServiceImpl implements SubmissaoAtividadeService 
     @Override
     @Transactional(readOnly = true)
     public SubmissaoAtividade buscarSubmissaoDoAluno(UUID atividadeId, UUID alunoId) {
+        CurrentUserSecurity.requireOwnerOrProfessorOrAdmin(alunoId,
+                "Acesso negado à submissão de outro aluno.");
         SubmissaoAtividade submissao = submissaoRepository.findByAtividadeIdAndAlunoId(atividadeId, alunoId);
 
         if (submissao == null) {

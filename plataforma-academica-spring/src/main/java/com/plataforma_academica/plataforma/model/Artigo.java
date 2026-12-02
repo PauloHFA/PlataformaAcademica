@@ -37,7 +37,7 @@ public class Artigo {
      * Trade-off: Lob permite artigos extensos sem limite rígido de VARCHAR,
      * mas pode impactar performance de leitura em listas grandes.
      */
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String conteudo;
 
     /**

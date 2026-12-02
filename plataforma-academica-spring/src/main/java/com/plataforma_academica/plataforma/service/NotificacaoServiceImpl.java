@@ -6,6 +6,7 @@ import com.plataforma_academica.plataforma.model.Notificacao;
 import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.NotificacaoRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -54,18 +55,25 @@ public class NotificacaoServiceImpl implements NotificacaoService {
 
     @Override
     public List<Notificacao> listarNotificacoes(UUID usuarioId) {
+        CurrentUserSecurity.requireOwnerOrAdmin(usuarioId,
+                "Acesso negado às notificações de outro usuário.");
         return notificacaoRepository.findByUsuarioIdOrderByDataCriacaoDesc(usuarioId);
     }
 
     @Override
     public void marcarComoLida(UUID notificacaoId) {
         Notificacao notificacao = notificacaoRepository.findById(notificacaoId).orElseThrow();
+        UUID ownerId = notificacao.getUsuario() != null ? notificacao.getUsuario().getId() : null;
+        CurrentUserSecurity.requireOwnerOrAdmin(ownerId,
+                "Você não tem permissão para alterar notificações de outro usuário.");
         notificacao.setLida(true);
         notificacaoRepository.save(notificacao);
     }
 
     @Override
     public Long contarNaoLidas(UUID usuarioId) {
+        CurrentUserSecurity.requireOwnerOrAdmin(usuarioId,
+                "Acesso negado às notificações de outro usuário.");
         return notificacaoRepository.countByUsuarioIdAndLida(usuarioId, false);
     }
 }

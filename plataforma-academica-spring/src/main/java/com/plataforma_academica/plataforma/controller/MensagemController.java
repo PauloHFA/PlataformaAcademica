@@ -20,6 +20,7 @@ import com.plataforma_academica.plataforma.model.Mensagem;
 import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.MensagemRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 
 import jakarta.validation.Valid;
 
@@ -47,6 +48,8 @@ public class MensagemController {
 
     @PostMapping("/enviar")
     public ResponseEntity<Mensagem> enviarMensagem(@Valid @RequestBody MensagemDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getRemetenteId(),
+                "Você não tem permissão para enviar mensagens em nome de outro usuário.");
         Mensagem mensagem = new Mensagem(dto.getRemetenteId(), dto.getDestinatarioId(), dto.getConteudo());
         Mensagem salva = mensagemRepository.save(mensagem);
         return ResponseEntity.ok(salva);
@@ -54,6 +57,8 @@ public class MensagemController {
 
     @GetMapping("/conversas/{usuarioId}")
     public ResponseEntity<List<ConversaChatDTO>> obterConversas(@PathVariable UUID usuarioId) {
+        CurrentUserSecurity.requireOwnerOrAdmin(usuarioId,
+                "Acesso negado às conversas de outro usuário.");
         List<Mensagem> historico = mensagemRepository
                 .findByRemetenteIdOrDestinatarioIdOrderByCriadoEmDesc(usuarioId, usuarioId);
 
@@ -89,6 +94,9 @@ public class MensagemController {
 
     @GetMapping("/{usuarioId}/{amigoId}")
     public ResponseEntity<List<Mensagem>> obterMensagens(@PathVariable UUID usuarioId, @PathVariable UUID amigoId) {
+        CurrentUserSecurity.requireAnyOwnerOrAdmin(
+                "Acesso negado às mensagens entre outros usuários.",
+                usuarioId, amigoId);
         List<Mensagem> mensagens = mensagemRepository.findMensagensEntre(usuarioId, amigoId);
         return ResponseEntity.ok(mensagens);
     }

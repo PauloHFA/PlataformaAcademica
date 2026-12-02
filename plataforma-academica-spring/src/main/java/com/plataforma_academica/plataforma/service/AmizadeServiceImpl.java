@@ -9,6 +9,7 @@ import com.plataforma_academica.plataforma.model.Amizade;
 import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.AmizadeRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +49,8 @@ public class AmizadeServiceImpl implements AmizadeService {
     @Override
     @Transactional
     public Amizade enviarSolicitacao(AmizadeDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(dto.getSolicitanteId(),
+                "Você não tem permissão para enviar solicitações de amizade em nome de outro usuário.");
         if (dto.getSolicitanteId() != null && dto.getSolicitanteId().equals(dto.getDestinatarioId())) {
             throw new BadRequestException("Não pode enviar solicitação para si mesmo");
         }
@@ -70,6 +73,9 @@ public class AmizadeServiceImpl implements AmizadeService {
     public Amizade responderSolicitacao(UUID amizadeId, String acao) {
         Amizade amizade = amizadeRepository.findById(amizadeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Solicitação não encontrada"));
+        UUID destinatarioId = amizade.getDestinatario() != null ? amizade.getDestinatario().getId() : null;
+        CurrentUserSecurity.requireOwnerOrAdmin(destinatarioId,
+                "Apenas o destinatário ou um administrador pode responder a esta solicitação.");
         if (amizade.getStatus() != Amizade.Status.PENDENTE) {
             throw new BadRequestException("Solicitação já respondida");
         }
@@ -88,6 +94,11 @@ public class AmizadeServiceImpl implements AmizadeService {
     public void removerAmizade(UUID amizadeId) {
         Amizade amizade = amizadeRepository.findById(amizadeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Amizade não encontrada"));
+        UUID solicitanteId = amizade.getSolicitante() != null ? amizade.getSolicitante().getId() : null;
+        UUID destinatarioId = amizade.getDestinatario() != null ? amizade.getDestinatario().getId() : null;
+        CurrentUserSecurity.requireAnyOwnerOrAdmin(
+                "Apenas participantes da amizade ou um administrador podem removê-la.",
+                solicitanteId, destinatarioId);
         amizadeRepository.delete(amizade);
     }
 

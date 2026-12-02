@@ -11,7 +11,6 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class Perfil extends Usuario {
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String bio;
 

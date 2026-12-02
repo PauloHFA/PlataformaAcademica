@@ -15,6 +15,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -27,8 +28,8 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler({ ResourceNotFoundException.class, EntityNotFoundException.class })
-    public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
+    @ExceptionHandler({ ResourceNotFoundException.class, EntityNotFoundException.class, NoResourceFoundException.class })
+    public ResponseEntity<Map<String, String>> handleNotFound(Exception ex) {
         return buildError(HttpStatus.NOT_FOUND, ex.getMessage(), "Recurso não encontrado");
     }
 

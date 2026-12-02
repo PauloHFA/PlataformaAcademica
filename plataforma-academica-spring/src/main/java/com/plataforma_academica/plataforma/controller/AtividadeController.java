@@ -6,7 +6,9 @@ import com.plataforma_academica.plataforma.dto.AtividadeDTO;
 import com.plataforma_academica.plataforma.dto.AtividadeResponseDTO;
 import com.plataforma_academica.plataforma.mapper.AtividadeMapper;
 import com.plataforma_academica.plataforma.model.Atividade;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import com.plataforma_academica.plataforma.service.AtividadeService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -26,7 +28,9 @@ public class AtividadeController {
     public ResponseEntity<AtividadeResponseDTO> criarAtividade(
             @PathVariable UUID salaId,
             @PathVariable UUID autorId,
-            @RequestBody AtividadeDTO dto) {
+            @Valid @RequestBody AtividadeDTO dto) {
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Você não tem permissão para criar atividades em nome de outro usuário.");
         Atividade atividadeCriada = atividadeService.criarAtividade(salaId, dto, autorId);
         return ResponseEntity.ok(AtividadeMapper.toResponse(atividadeCriada));
     }
@@ -56,7 +60,9 @@ public class AtividadeController {
     public ResponseEntity<AtividadeResponseDTO> atualizarAtividade(
             @PathVariable UUID atividadeId,
             @PathVariable UUID autorId,
-            @RequestBody AtividadeDTO atividadeAtualizada) {
+            @Valid @RequestBody AtividadeDTO atividadeAtualizada) {
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Você não tem permissão para editar atividades em nome de outro usuário.");
         Atividade atividade = atividadeService.atualizarAtividade(atividadeId, atividadeAtualizada, autorId);
         return ResponseEntity.ok(AtividadeMapper.toResponse(atividade));
     }
@@ -65,6 +71,8 @@ public class AtividadeController {
     public ResponseEntity<Void> deletarAtividade(
             @PathVariable UUID atividadeId,
             @PathVariable UUID autorId) {
+        CurrentUserSecurity.requireOwnerOrAdmin(autorId,
+                "Você não tem permissão para excluir atividades em nome de outro usuário.");
         atividadeService.deletarAtividade(atividadeId, autorId);
         return ResponseEntity.noContent().build();
     }

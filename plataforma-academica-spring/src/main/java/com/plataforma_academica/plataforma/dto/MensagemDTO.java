@@ -1,8 +1,9 @@
 package com.plataforma_academica.plataforma.dto;
 import java.util.UUID;
 
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /**
  * DTO de transferência para Mensagens Diretas.
@@ -12,13 +13,14 @@ import jakarta.validation.constraints.NotBlank;
  * @see Mensagem
  */
 public class MensagemDTO {
-    @NotNull
+    @NotNull(message = "ID do remetente é obrigatório")
     private UUID remetenteId;
 
-    @NotNull
+    @NotNull(message = "ID do destinatário é obrigatório")
     private UUID destinatarioId;
 
-    @NotBlank
+    @NotBlank(message = "Conteúdo da mensagem é obrigatório")
+    @Size(max = 4000, message = "Mensagem deve ter no máximo 4000 caracteres")
     private String conteudo;
 
     public MensagemDTO() {

@@ -11,7 +11,9 @@ import com.plataforma_academica.plataforma.mapper.SalaDeAulaMapper;
 import com.plataforma_academica.plataforma.model.Atividade;
 import com.plataforma_academica.plataforma.model.SaladeAula;
 import com.plataforma_academica.plataforma.model.Usuario;
+import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import com.plataforma_academica.plataforma.service.SaladeAulaService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -100,14 +102,13 @@ public class SaladeAulaController {
      * @param criadorId ID do usuário criador
      */
     @PostMapping("/criar/{criadorId}")
-    public ResponseEntity<SalaDeAulaResponseDTO> criarSala(@RequestBody SalaDeAulaDTO salaDTO,
+    public ResponseEntity<SalaDeAulaResponseDTO> criarSala(@Valid @RequestBody SalaDeAulaDTO salaDTO,
             @PathVariable UUID criadorId) {
-        System.out.println("[POST /api/saladeaula/criar] Criador=" + criadorId + ", Nome=" + salaDTO.getNome());
+        CurrentUserSecurity.requireOwnerOrAdmin(criadorId,
+                "Você não tem permissão para criar salas em nome de outro usuário.");
         SaladeAula sala = new SaladeAula();
         sala.setNome(salaDTO.getNome());
         SaladeAula salaCriada = salaService.criarSala(sala, criadorId);
-        System.out.println("[POST /api/saladeaula/criar] Sucesso: ID=" + salaCriada.getId() + ", Código="
-                + salaCriada.getCodigoSala());
         return ResponseEntity.ok(SalaDeAulaMapper.toResponse(salaCriada));
     }
 
@@ -212,10 +213,10 @@ public class SaladeAulaController {
     public ResponseEntity<AtividadeResponseDTO> criarAtividade(
             @PathVariable UUID salaId,
             @PathVariable UUID creatorId,
-            @RequestBody AtividadeDTO atividadeDTO) {
-        System.out.println("[POST /api/saladeaula/" + salaId + "/atividade/criar] Título=" + atividadeDTO.getTitulo());
+            @Valid @RequestBody AtividadeDTO atividadeDTO) {
+        CurrentUserSecurity.requireOwnerOrAdmin(creatorId,
+                "Você não tem permissão para criar atividades em nome de outro usuário.");
         Atividade atividade = salaService.cadastrarAtividade(salaId, atividadeDTO, creatorId);
-        System.out.println("[POST /api/saladeaula/" + salaId + "/atividade/criar] Sucesso: ID=" + atividade.getId());
         return ResponseEntity.ok(AtividadeMapper.toResponse(atividade));
     }
 
@@ -271,7 +272,9 @@ public class SaladeAulaController {
     public ResponseEntity<AtividadeResponseDTO> atualizarAtividade(
             @PathVariable UUID salaId,
             @PathVariable UUID creatorId,
-            @RequestBody AtividadeDTO atividadeDTO) {
+            @Valid @RequestBody AtividadeDTO atividadeDTO) {
+        CurrentUserSecurity.requireOwnerOrAdmin(creatorId,
+                "Você não tem permissão para editar atividades em nome de outro usuário.");
         Atividade atividade = salaService.atualizarAtividade(salaId, atividadeDTO, creatorId);
         return ResponseEntity.ok(AtividadeMapper.toResponse(atividade));
     }

@@ -94,7 +94,10 @@ public class SecurityConfig {
                                 "/api/usuarios/confirmar-email",
                                 "/api/health",
                                 "/actuator/health",
-                                "/uploads/**")
+                                "/uploads/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html")
                         .permitAll()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers("/api/health/**", "/actuator/**").hasRole("ADMIN")

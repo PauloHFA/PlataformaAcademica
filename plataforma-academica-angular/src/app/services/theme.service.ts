@@ -9,7 +9,7 @@ export class ThemeService {
   private isDarkModeSubject = new BehaviorSubject<boolean>(false);
   public isDarkMode$ = this.isDarkModeSubject.asObservable();
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
+  constructor(@Inject(PLATFORM_ID) private platformId: object) {
     this.initializeTheme();
   }
 

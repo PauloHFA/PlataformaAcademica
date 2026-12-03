@@ -24,7 +24,7 @@ export class SidebarComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private themeService: ThemeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit() {

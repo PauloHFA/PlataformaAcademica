@@ -23,7 +23,7 @@ export class NavbarComponent implements OnInit {
     private usuarioService: UsuarioService,
     private authService: AuthService,
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit() {

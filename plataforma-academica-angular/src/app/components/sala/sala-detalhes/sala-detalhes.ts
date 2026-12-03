@@ -80,7 +80,7 @@ export class SalaDetalhesComponent implements OnInit {
     private forumService: ForumService,
     private materialService: MaterialService,
     private submissaoService: SubmissaoAtividadeService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {

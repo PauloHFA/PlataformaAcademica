@@ -1,6 +1,6 @@
 <div class="command-palette-backdrop" *ngIf="isOpen" (click)="close()"></div>
 
-<div class="command-palette-container" *ngIf="isOpen" [@fadeIn]>
+<div class="command-palette-container" *ngIf="isOpen" role="dialog" aria-modal="true" aria-label="Paleta de comandos" [@fadeIn]>
     <div class="command-palette-header">
         <h2>Comando</h2>
         <p>Busque por salas, usuários, postagens ou execute ações</p>
@@ -9,7 +9,8 @@
     <div class="command-palette-body">
         <div class="command-palette-search">
             <input type="text" id="command-palette-input" placeholder="Digite o que você procura..."
-                [(ngModel)]="searchTerm" (input)="onSearchChange()" autocomplete="off" autofocus>
+                aria-label="Digite o que você procura"
+                [(ngModel)]="searchTerm" (input)="onSearchChange()" autocomplete="off">
         </div>
 
         <div class="command-palette-results">

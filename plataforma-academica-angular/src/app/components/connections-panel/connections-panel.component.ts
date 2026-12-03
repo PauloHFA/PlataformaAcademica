@@ -30,7 +30,7 @@ export class ConnectionsPanelComponent implements OnInit {
 
     constructor(
         private chatService: ChatService,
-        @Inject(PLATFORM_ID) private platformId: Object
+        @Inject(PLATFORM_ID) private platformId: object
     ) { }
 
     ngOnInit(): void {

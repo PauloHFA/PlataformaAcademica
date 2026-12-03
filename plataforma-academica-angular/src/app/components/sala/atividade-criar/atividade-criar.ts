@@ -25,7 +25,7 @@ export class AtividadeCriarComponent {
     private route: ActivatedRoute,
     private salaService: SalaService,
     private router: Router,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) {
     this.form = this.fb.group({
       titulo: ['', [Validators.required, Validators.minLength(3)]],

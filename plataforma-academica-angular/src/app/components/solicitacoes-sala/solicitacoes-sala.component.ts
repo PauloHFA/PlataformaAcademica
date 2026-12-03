@@ -20,7 +20,7 @@ export class SolicitacoesSalaComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private solicitacaoService: SolicitacaoEntradaService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   ngOnInit(): void {

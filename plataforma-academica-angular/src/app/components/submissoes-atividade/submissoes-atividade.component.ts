@@ -27,7 +27,7 @@ export class SubmissoesAtividadeComponent implements OnInit {
     private route: ActivatedRoute,
     private submissaoService: SubmissaoAtividadeService,
     private toast: ToastService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
   @HostListener('document:keydown.escape')

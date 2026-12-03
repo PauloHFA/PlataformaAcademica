@@ -3,6 +3,8 @@ package com.plataforma_academica.plataforma.service;
 import java.util.UUID;
 
 import com.plataforma_academica.plataforma.model.Usuario;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Optional; // <-- import necessário
 
@@ -27,4 +29,6 @@ public interface UsuarioService {
     Usuario buscarPorId(UUID id);
 
     List<Usuario> listarTodos();
+
+    Page<Usuario> listarTodos(Pageable pageable);
 }

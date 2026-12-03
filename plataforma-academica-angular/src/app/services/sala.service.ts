@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { catchError, Observable, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SalaDeAula } from '../models/sala.model';
 import { Atividade } from '../models/atividade.model';
 import { Usuario } from '../models/usuario.model';
+import { PageResponse } from '../models/page.model';
 
 @Injectable({
   providedIn: 'root'
@@ -16,6 +17,12 @@ export class SalaService {
 
   listarSalas(): Observable<SalaDeAula[]> {
     return this.http.get<SalaDeAula[]>(this.baseUrl)
+      .pipe(catchError((err) => this.handleError(err)));
+  }
+
+  listarSalasPaginado(page = 0, size = 20): Observable<PageResponse<SalaDeAula>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<PageResponse<SalaDeAula>>(`${this.baseUrl}/paginado`, { params })
       .pipe(catchError((err) => this.handleError(err)));
   }
 

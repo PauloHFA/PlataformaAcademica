@@ -6,6 +6,9 @@ import com.plataforma_academica.plataforma.dto.PostagemDTO;
 import com.plataforma_academica.plataforma.dto.PostagemResponseDTO;
 import com.plataforma_academica.plataforma.service.PostagemService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -82,10 +85,13 @@ public class PostagemController {
      */
     @GetMapping
     public ResponseEntity<List<PostagemResponseDTO>> listar() {
-        System.out.println("[GET /api/postagens] Listando todas");
-        List<PostagemResponseDTO> postagens = postagemService.listarTodasResponse();
-        System.out.println("[GET /api/postagens] Total: " + postagens.size());
-        return ResponseEntity.ok(postagens);
+        return ResponseEntity.ok(postagemService.listarTodasResponse());
+    }
+
+    @GetMapping("/paginado")
+    public ResponseEntity<Page<PostagemResponseDTO>> listarPaginado(
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(postagemService.listarTodasResponse(pageable));
     }
 
     // =========================================================================

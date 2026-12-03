@@ -1,0 +1,67 @@
+name: CI — Plataforma Acadêmica
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Spring Boot 3.5 / Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plataforma-academica-spring
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run Maven tests (unit + integration + Flyway validate)
+        run: ./mvnw test --batch-mode --no-transfer-progress
+
+      - name: Package JAR (skip tests)
+        run: ./mvnw package -DskipTests --batch-mode --no-transfer-progress
+
+  frontend:
+    name: Frontend (Angular 19 SSR)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plataforma-academica-angular
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plataforma-academica-angular/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run Angular unit tests (ChromeHeadless)
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
+      - name: Production SSR build
+        run: npm run build

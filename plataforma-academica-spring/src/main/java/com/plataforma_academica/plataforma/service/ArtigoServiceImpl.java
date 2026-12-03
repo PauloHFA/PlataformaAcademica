@@ -9,6 +9,8 @@ import com.plataforma_academica.plataforma.model.Artigo;
 import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.ArtigoRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,6 +111,12 @@ public class ArtigoServiceImpl implements ArtigoService {
     @Override
     public List<Artigo> listarTodos() {
         return artigoRepo.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Artigo> listarTodos(Pageable pageable) {
+        return artigoRepo.findAll(pageable);
     }
 
     @Override

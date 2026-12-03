@@ -7,6 +7,7 @@ import { ChatFlutuanteComponent } from './components/chat-flutuante/chat-flutuan
 import { HeaderModernComponent } from './components/header-modern/header-modern.component';
 import { ConnectionsPanelComponent } from './components/connections-panel/connections-panel.component';
 import { CommandPaletteComponent } from './components/command-palette/command-palette.component';
+import { ToastContainerComponent } from './components/toast-container/toast-container.component';
 import { LayoutService } from './services/layout.service';
 import { routeAnimations } from './animations/route-animations';
 import { ThemeService } from './services/theme.service';
@@ -16,7 +17,7 @@ import { filter } from 'rxjs/operators';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterModule, RouterOutlet, SidebarComponent, ChatFlutuanteComponent, HeaderModernComponent, ConnectionsPanelComponent, CommandPaletteComponent],
+  imports: [CommonModule, RouterModule, RouterOutlet, SidebarComponent, ChatFlutuanteComponent, HeaderModernComponent, ConnectionsPanelComponent, CommandPaletteComponent, ToastContainerComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
   animations: [routeAnimations]

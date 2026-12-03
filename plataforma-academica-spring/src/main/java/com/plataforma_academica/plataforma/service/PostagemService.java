@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import com.plataforma_academica.plataforma.dto.PostagemDTO;
 import com.plataforma_academica.plataforma.dto.PostagemResponseDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -42,6 +44,8 @@ public interface PostagemService {
     PostagemResponseDTO publicarResponse(PostagemDTO postagemDTO);
 
     List<PostagemResponseDTO> listarTodasResponse();
+
+    Page<PostagemResponseDTO> listarTodasResponse(Pageable pageable);
 
     PostagemResponseDTO buscarPorIdResponse(UUID id);
 

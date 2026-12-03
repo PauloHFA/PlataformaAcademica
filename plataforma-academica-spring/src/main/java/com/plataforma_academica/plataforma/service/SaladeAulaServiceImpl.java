@@ -10,6 +10,8 @@ import com.plataforma_academica.plataforma.repository.AtividadeRepository;
 import com.plataforma_academica.plataforma.repository.SaladeAulaRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import com.plataforma_academica.plataforma.repository.ProfessorRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
@@ -116,6 +118,12 @@ public class SaladeAulaServiceImpl implements SaladeAulaService {
     // CORRIGIDO: O tipo de retorno deve ser List<SaladeAula>
     public List<SaladeAula> listarTodasSalas() {
         return salaRepository.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<SaladeAula> listarTodasSalas(Pageable pageable) {
+        return salaRepository.findAll(pageable);
     }
 
     @Override

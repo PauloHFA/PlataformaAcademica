@@ -16,6 +16,8 @@ import com.plataforma_academica.plataforma.repository.ComentarioRepository;
 import com.plataforma_academica.plataforma.model.Curtida;
 import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -158,6 +160,12 @@ public class PostagemServiceImpl implements PostagemService {
                 .stream()
                 .map(PostagemMapper::toResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PostagemResponseDTO> listarTodasResponse(Pageable pageable) {
+        return postagemRepository.findAll(pageable).map(PostagemMapper::toResponse);
     }
 
     @Override

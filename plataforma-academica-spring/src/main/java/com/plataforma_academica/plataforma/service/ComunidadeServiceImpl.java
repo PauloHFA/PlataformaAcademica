@@ -12,6 +12,8 @@ import com.plataforma_academica.plataforma.repository.ComunidadeRepository;
 import com.plataforma_academica.plataforma.repository.MembroComunidadeRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -104,6 +106,12 @@ public class ComunidadeServiceImpl implements ComunidadeService {
     @Override
     public List<Comunidade> listarTodas() {
         return comunidadeRepository.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Comunidade> listarTodas(Pageable pageable) {
+        return comunidadeRepository.findAll(pageable);
     }
 
     @Override

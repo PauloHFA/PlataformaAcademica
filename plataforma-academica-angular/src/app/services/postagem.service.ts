@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Postagem } from '../models/postagem.model';
+import { PageResponse } from '../models/page.model';
 
 @Injectable({
   providedIn: 'root'
@@ -14,6 +15,11 @@ export class PostagemService {
 
   listarTodas(): Observable<Postagem[]> {
     return this.http.get<Postagem[]>(this.apiUrl);
+  }
+
+  listarPaginado(page = 0, size = 20): Observable<PageResponse<Postagem>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<PageResponse<Postagem>>(`${this.apiUrl}/paginado`, { params });
   }
 
   buscarPorId(id: string | number): Observable<Postagem> {

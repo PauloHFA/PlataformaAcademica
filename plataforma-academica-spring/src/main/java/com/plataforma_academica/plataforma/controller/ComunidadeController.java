@@ -7,6 +7,9 @@ import com.plataforma_academica.plataforma.model.Comunidade;
 import com.plataforma_academica.plataforma.model.MembroComunidade;
 import com.plataforma_academica.plataforma.service.ComunidadeService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.net.URI;
@@ -48,6 +51,11 @@ public class ComunidadeController {
     @GetMapping
     public ResponseEntity<List<Comunidade>> listar() {
         return ResponseEntity.ok(comunidadeService.listarTodas());
+    }
+
+    @GetMapping("/paginado")
+    public ResponseEntity<Page<Comunidade>> listarPaginado(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(comunidadeService.listarTodas(pageable));
     }
 
     @GetMapping("/{id}/membros")

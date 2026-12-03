@@ -72,7 +72,7 @@
 
   <!-- Grid de Salas -->
   <div *ngIf="!carregando && salasFiltradas.length" class="salas-grid">
-    <div *ngFor="let sala of salasFiltradas" class="sala-card">
+    <div *ngFor="let sala of salasFiltradas; trackBy: trackBySalaId" class="sala-card">
       <div class="sala-card-header">
         <div class="sala-icon-box">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

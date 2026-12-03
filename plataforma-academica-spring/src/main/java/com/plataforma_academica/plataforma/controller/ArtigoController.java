@@ -8,6 +8,9 @@ import com.plataforma_academica.plataforma.mapper.ArtigoMapper;
 import com.plataforma_academica.plataforma.model.Artigo;
 import com.plataforma_academica.plataforma.service.ArtigoService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -60,6 +63,11 @@ public class ArtigoController {
     public ResponseEntity<List<ArtigoResponseDTO>> listar() {
         List<Artigo> lista = artigoService.listarTodos();
         return ResponseEntity.ok(lista.stream().map(ArtigoMapper::toResponse).toList());
+    }
+
+    @GetMapping("/paginado")
+    public ResponseEntity<Page<ArtigoResponseDTO>> listarPaginado(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(artigoService.listarTodos(pageable).map(ArtigoMapper::toResponse));
     }
 
     @GetMapping("/autor/{autorId}")

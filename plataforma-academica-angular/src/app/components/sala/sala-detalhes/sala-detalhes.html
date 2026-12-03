@@ -587,7 +587,7 @@
                       date:'short' }}
                     </span>
                     <span *ngIf="detalhe.minhaSubmissao?.urlDocumento" class="submissao-documento">
-                      📄 Documento: <a [href]="detalhe.minhaSubmissao.urlDocumento" target="_blank">
+                      📄 Documento: <a [href]="detalhe.minhaSubmissao.urlDocumento" target="_blank" rel="noopener noreferrer">
                         Visualizar
                       </a>
                     </span>
@@ -652,7 +652,7 @@
                   </div>
 
                   <div *ngIf="submissao.urlDocumento" class="outra-submissao-documento">
-                    📄 <a [href]="submissao.urlDocumento" target="_blank">Visualizar Documento</a>
+                    📄 <a [href]="submissao.urlDocumento" target="_blank" rel="noopener noreferrer">Visualizar Documento</a>
                   </div>
                 </div>
               </div>

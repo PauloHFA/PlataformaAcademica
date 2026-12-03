@@ -7,6 +7,7 @@ import { catchError, takeUntil } from 'rxjs/operators';
 import { AmizadeService } from '../../services/amizade.service';
 import { UsuarioService } from '../../services/usuario.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { Amizade } from '../../models/amizade.model';
 import { Usuario } from '../../models/usuario.model';
 
@@ -33,6 +34,7 @@ export class AmigosComponent implements OnInit, OnDestroy {
     private amizadeService: AmizadeService,
     private usuarioService: UsuarioService,
     private authService: AuthService,
+    private toast: ToastService,
     private router: Router,
     @Inject(PLATFORM_ID) private platformId: object
   ) { }
@@ -134,12 +136,12 @@ export class AmigosComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          alert('Solicitação enviada!');
+          this.toast.success('Solicitação enviada!');
           this.carregarDados(true);
         },
         error: (err) => {
           const mensagem = err.error?.error || err.error?.message || 'Erro ao enviar solicitação';
-          alert(mensagem);
+          this.toast.error(mensagem);
         }
       });
   }
@@ -149,10 +151,11 @@ export class AmigosComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
+          this.toast.success(acao === 'aceitar' ? 'Solicitação aceita!' : 'Solicitação recusada');
           this.carregarDados(this.usuarios.length > 0);
         },
         error: () => {
-          alert('Erro ao responder solicitação');
+          this.toast.error('Erro ao responder solicitação');
         }
       });
   }
@@ -164,12 +167,17 @@ export class AmigosComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
+          this.toast.success('Amizade removida');
           this.carregarDados(this.usuarios.length > 0);
         },
         error: () => {
-          alert('Erro ao remover amizade');
+          this.toast.error('Erro ao remover amizade');
         }
       });
+  }
+
+  trackById(index: number, item: { id?: string | number }): string | number {
+    return item.id ?? index;
   }
 
   getAmigoNome(amizade: Amizade): string {

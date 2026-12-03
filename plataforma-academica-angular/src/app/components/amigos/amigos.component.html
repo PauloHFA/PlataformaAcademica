@@ -32,7 +32,7 @@
   <!-- Aba Amigos -->
   <div *ngIf="!carregando && abaAtiva === 'amigos'" class="content">
     <div *ngIf="amigos.length" class="amigos-list">
-      <div *ngFor="let amigo of amigos" class="amigo-card">
+      <div *ngFor="let amigo of amigos; trackBy: trackById" class="amigo-card">
         <div class="amigo-info">
           <div class="avatar">{{ getAmigoNome(amigo)[0].toUpperCase() }}</div>
           <div class="amigo-details">
@@ -67,7 +67,7 @@
   <!-- Aba Pendentes -->
   <div *ngIf="!carregando && abaAtiva === 'pendentes'" class="content">
     <div *ngIf="pendentes.length" class="pendentes-list">
-      <div *ngFor="let pendente of pendentes" class="pendente-card">
+      <div *ngFor="let pendente of pendentes; trackBy: trackById" class="pendente-card">
         <div class="pendente-info">
           <div class="avatar">
             {{ (isRecebida(pendente) ? (pendente.solicitanteNome || 'U') : (pendente.destinatarioNome ||
@@ -105,11 +105,11 @@
   <div *ngIf="abaAtiva === 'adicionar'" class="content">
     <div class="search-box">
       <input type="text" [(ngModel)]="busca" (input)="filtrarUsuarios()" placeholder="🔍 Buscar usuários..."
-        class="search-input" />
+        aria-label="Buscar usuários" class="search-input" />
     </div>
 
     <div *ngIf="usuariosFiltrados.length" class="usuarios-list">
-      <div *ngFor="let usuario of usuariosFiltrados" class="usuario-card">
+      <div *ngFor="let usuario of usuariosFiltrados; trackBy: trackById" class="usuario-card">
         <div class="usuario-info">
           <div class="avatar">{{ (usuario.nome || 'U')[0].toUpperCase() }}</div>
           <div class="usuario-details">
@@ -117,7 +117,7 @@
             <p class="email">{{ usuario.email }}</p>
           </div>
         </div>
-        <button (click)="enviarSolicitacao($any(usuario.id))" class="btn btn-primary">
+        <button type="button" (click)="usuario.id && enviarSolicitacao(usuario.id)" class="btn btn-primary">
           <span class="icon">➕</span>
           Adicionar
         </button>

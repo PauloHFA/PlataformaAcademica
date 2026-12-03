@@ -16,7 +16,7 @@
   </div>
 
   <div *ngIf="!carregando && submissoes.length > 0" class="submissoes-grid">
-    <div *ngFor="let s of submissoes" class="submissao-card">
+    <div *ngFor="let s of submissoes; trackBy: trackBySubmissaoId" class="submissao-card">
       <div class="submissao-header">
         <div class="aluno-info">
           <div class="avatar">{{ s.alunoNome?.charAt(0) || '?' }}</div>
@@ -54,11 +54,12 @@
 </div>
 
 <!-- Modal de Avaliação -->
-<div *ngIf="submissaoSelecionada" class="modal-overlay" (click)="fecharModal()">
+<div *ngIf="submissaoSelecionada" class="modal-overlay" role="dialog" aria-modal="true"
+  aria-labelledby="modal-avaliar-titulo" (click)="fecharModal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h2>Avaliar Submissão</h2>
-      <button class="btn-close" (click)="fecharModal()">✕</button>
+      <h2 id="modal-avaliar-titulo">Avaliar Submissão</h2>
+      <button type="button" class="btn-close" aria-label="Fechar modal de avaliação" (click)="fecharModal()">✕</button>
     </div>
 
     <div class="modal-body">

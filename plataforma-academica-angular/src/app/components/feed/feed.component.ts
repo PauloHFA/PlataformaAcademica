@@ -3,6 +3,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { PostagemService } from '../../services/postagem.service';
 import { ComentarioService } from '../../services/comentario.service';
 import { BadgeService } from '../../services/badge.service';
@@ -35,14 +36,15 @@ export class FeedComponent implements OnInit {
 
   // Comentários
   mostrarComentarios: { [key: string]: boolean } = {};
-  comentarios: { [key: string]: Comentario[] } = {};
-  novoComentario: { [key: string]: string } = {};
+  comentarios: { [key: string]: Comentario[] | undefined } = {};
+  novoComentario: { [key: string]: string | undefined } = {};
 
   constructor(
     private postagemService: PostagemService,
     private comentarioService: ComentarioService,
     private badgeService: BadgeService,
     private authService: AuthService,
+    private toast: ToastService,
     @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
@@ -135,14 +137,13 @@ export class FeedComponent implements OnInit {
         }
       },
       error: () => {
-        alert('Erro ao curtir');
+        this.toast.error('Erro ao curtir postagem');
       }
     });
   }
 
   toggleForm(): void {
     this.mostrarForm = !this.mostrarForm;
-    console.log('Form visível:', this.mostrarForm);
     if (!this.mostrarForm) {
       this.novaPostagem = { titulo: '', conteudo: '' };
       this.previewImagem = null;
@@ -173,12 +174,12 @@ export class FeedComponent implements OnInit {
 
   publicar(): void {
     if (!this.novaPostagem.titulo.trim() || !this.novaPostagem.conteudo.trim()) {
-      alert('Preencha título e conteúdo');
+      this.toast.warning('Preencha título e conteúdo');
       return;
     }
 
     if (!this.currentUserId) {
-      alert('Você precisa estar logado');
+      this.toast.warning('Você precisa estar logado');
       return;
     }
 
@@ -192,41 +193,35 @@ export class FeedComponent implements OnInit {
       form.append('conteudo', this.novaPostagem.conteudo);
       form.append('autorId', String(this.novaPostagem.autorId));
 
-      console.log('Publicando com imagem...');
       this.postagemService.publicarComImagem(form).subscribe({
-        next: (res) => {
-          console.log('Postagem criada:', res);
-          alert('Postagem publicada com sucesso!');
+        next: () => {
+          this.toast.success('Postagem publicada com sucesso!');
           this.novaPostagem = { titulo: '', conteudo: '' };
           this.previewImagem = null;
           this.selectedFile = null;
           this.mostrarForm = false;
           this.enviando = false;
-          setTimeout(() => this.carregarPostagens(), 500);
+          this.carregarPostagens();
         },
-        error: (err) => {
-          console.error('Erro ao publicar:', err);
-          alert('Erro ao publicar postagem');
+        error: () => {
+          this.toast.error('Erro ao publicar postagem');
           this.enviando = false;
         }
       });
       return;
     }
 
-    console.log('Publicando sem imagem...');
     this.postagemService.publicar(this.novaPostagem).subscribe({
-      next: (res) => {
-        console.log('Postagem criada:', res);
-        alert('Postagem publicada com sucesso!');
+      next: () => {
+        this.toast.success('Postagem publicada com sucesso!');
         this.novaPostagem = { titulo: '', conteudo: '' };
         this.previewImagem = null;
         this.mostrarForm = false;
         this.enviando = false;
-        setTimeout(() => this.carregarPostagens(), 500);
+        this.carregarPostagens();
       },
-      error: (err) => {
-        console.error('Erro ao publicar:', err);
-        alert('Erro ao publicar postagem');
+      error: () => {
+        this.toast.error('Erro ao publicar postagem');
         this.enviando = false;
       }
     });
@@ -237,10 +232,11 @@ export class FeedComponent implements OnInit {
 
     this.postagemService.deletar(id).subscribe({
       next: () => {
+        this.toast.success('Postagem removida');
         this.carregarPostagens();
       },
       error: () => {
-        alert('Erro ao deletar');
+        this.toast.error('Erro ao deletar postagem');
       }
     });
   }
@@ -258,7 +254,7 @@ export class FeedComponent implements OnInit {
         this.comentarios[postagemId] = comentarios;
       },
       error: () => {
-        alert('Erro ao carregar comentários');
+        this.toast.error('Erro ao carregar comentários');
       }
     });
   }
@@ -279,9 +275,8 @@ export class FeedComponent implements OnInit {
         this.novoComentario[postagemId] = '';
         this.carregarComentarios(postagemId);
       },
-      error: (err) => {
-        console.error('Erro ao adicionar comentário:', err);
-        alert('Erro ao adicionar comentário');
+      error: () => {
+        this.toast.error('Erro ao adicionar comentário');
       }
     });
   }
@@ -294,8 +289,16 @@ export class FeedComponent implements OnInit {
         this.carregarComentarios(postagemId);
       },
       error: () => {
-        alert('Erro ao deletar comentário');
+        this.toast.error('Erro ao deletar comentário');
       }
     });
+  }
+
+  trackByPostId(index: number, post: Postagem): string | number {
+    return post.id ?? index;
+  }
+
+  trackByComentarioId(index: number, comentario: Comentario): string | number {
+    return comentario.id ?? index;
   }
 }

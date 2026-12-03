@@ -14,6 +14,9 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import com.plataforma_academica.plataforma.service.SaladeAulaService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -117,10 +120,14 @@ public class SaladeAulaController {
      */
     @GetMapping
     public ResponseEntity<List<SalaDeAulaResponseDTO>> listarSalas() {
-        System.out.println("[GET /api/saladeaula] Listando todas as salas");
         List<SaladeAula> salas = salaService.listarTodasSalas();
-        System.out.println("[GET /api/saladeaula] Total: " + salas.size());
         return ResponseEntity.ok(salas.stream().map(SalaDeAulaMapper::toResponse).toList());
+    }
+
+    @GetMapping("/paginado")
+    public ResponseEntity<Page<SalaDeAulaResponseDTO>> listarSalasPaginado(
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(salaService.listarTodasSalas(pageable).map(SalaDeAulaMapper::toResponse));
     }
 
     /**

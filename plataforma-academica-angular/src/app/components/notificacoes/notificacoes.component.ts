@@ -4,6 +4,7 @@ import { Subject, interval, of } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { AmizadeService } from '../../services/amizade.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { Amizade } from '../../models/amizade.model';
 
 interface Notificacao {
@@ -30,6 +31,7 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
   constructor(
     private amizadeService: AmizadeService,
     private authService: AuthService,
+    private toast: ToastService,
     @Inject(PLATFORM_ID) private platformId: object
   ) { }
 
@@ -91,8 +93,9 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.notificacoes = this.notificacoes.filter(n => n.id !== notificacao.id);
+          this.toast.success('Solicitação de amizade aceita!');
         },
-        error: () => alert('Erro ao aceitar amizade')
+        error: () => this.toast.error('Erro ao aceitar amizade')
       });
   }
 
@@ -102,9 +105,14 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.notificacoes = this.notificacoes.filter(n => n.id !== notificacao.id);
+          this.toast.info('Solicitação de amizade recusada');
         },
-        error: () => alert('Erro ao recusar amizade')
+        error: () => this.toast.error('Erro ao recusar amizade')
       });
+  }
+
+  trackByNotificacaoId(_index: number, notificacao: Notificacao): string {
+    return notificacao.id;
   }
 
   get totalNotificacoes(): number {

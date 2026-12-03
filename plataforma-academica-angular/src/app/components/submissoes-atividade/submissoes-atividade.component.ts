@@ -1,9 +1,10 @@
-import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
+import { Component, HostListener, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { SubmissaoAtividadeService } from '../../services/submissao-atividade.service';
+import { ToastService } from '../../services/toast.service';
 import { SubmissaoAtividade } from '../../models/submissao-atividade.model';
 
 @Component({
@@ -25,8 +26,16 @@ export class SubmissoesAtividadeComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private submissaoService: SubmissaoAtividadeService,
+    private toast: ToastService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.submissaoSelecionada) {
+      this.fecharModal();
+    }
+  }
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -70,12 +79,12 @@ export class SubmissoesAtividadeComponent implements OnInit {
 
     this.submissaoService.corrigirSubmissao(this.submissaoSelecionada.id, this.nota, this.feedback).subscribe({
       next: () => {
-        alert('Avaliação salva com sucesso!');
+        this.toast.success('Avaliação salva com sucesso!');
         this.fecharModal();
         this.carregarSubmissoes();
       },
       error: (err) => {
-        alert('Erro ao salvar avaliação: ' + (err.error || err.message));
+        this.toast.error('Erro ao salvar avaliação: ' + (err.error?.error || err.error || err.message));
       }
     });
   }
@@ -83,13 +92,17 @@ export class SubmissoesAtividadeComponent implements OnInit {
   marcarComoRecebida(submissaoId: string): void {
     this.submissaoService.marcarComoRecebida(submissaoId).subscribe({
       next: () => {
-        alert('Submissão marcada como recebida!');
+        this.toast.success('Submissão marcada como recebida!');
         this.carregarSubmissoes();
       },
       error: (err) => {
-        alert('Erro: ' + (err.error || err.message));
+        this.toast.error('Erro: ' + (err.error?.error || err.error || err.message));
       }
     });
+  }
+
+  trackBySubmissaoId(index: number, submissao: SubmissaoAtividade): string | number {
+    return submissao.id ?? index;
   }
 
   getDocumentoUrl(url: string): string {

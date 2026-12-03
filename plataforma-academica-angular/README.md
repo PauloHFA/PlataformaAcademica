@@ -1,76 +1,81 @@
-# Plataforma Acadêmica — Frontend
+# 🎨 Plataforma Acadêmica — Frontend (Angular 19 SSR)
 
-Frontend Angular 19 da Plataforma Acadêmica: uma rede de estudo com salas por matéria, atividades, feed social, conexões e perfis acadêmicos.
+[![Angular](https://img.shields.io/badge/Angular-19%20SSR-red)](https://angular.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6)](https://www.typescriptlang.org/)
+[![ESLint](https://img.shields.io/badge/ESLint-9-4b32c3)](eslint.config.mjs)
+[![Prettier](https://img.shields.io/badge/Prettier-Configured-f7b93e)](.prettierrc)
 
-## Estado atual
+Frontend da **Plataforma Acadêmica Integrada**, construído com **Angular 19** (Standalone Components + Server-Side Rendering com Express), lazy loading em todas as rotas, autenticação JWT com route guards e notificações toast acessíveis.
 
-O frontend deixou de usar o template visual genérico anterior. A landing pública foi refeita como uma SPA editorial de scroll longo, com demonstrações visuais das funcionalidades do produto.
+---
 
-### Mudanças em relação ao template
+## 🏗️ Arquitetura e Recursos
 
-- Navegação pública fixa com apenas `Fazer Login` e `Criar Conta`.
-- Hero em tela cheia com CTA único e prévia realista da plataforma.
-- Seções alternadas para Salas, Atividades, Feed, Amizades e Perfil.
-- Cada seção usa uma demonstração específica da funcionalidade, em vez de cards repetidos com ícones.
-- Identidade visual baseada em noite de estudo, papel quente, cobre, sálvia e azul poeira.
-- Tipografia editorial `Fraunces` para títulos e `DM Sans` para interface.
-- Remoção do visual rainbow/glassmorphism legado.
-- Entradas por viewport com variações de movimento e suporte a `prefers-reduced-motion`.
-- Interação local demonstrável no fluxo de pedido de amizade.
+- **Angular 19 Standalone + SSR:** renderização server-side com proteção `isPlatformBrowser` em todos os acessos a `localStorage` e DOM, além de headers de segurança em `src/server.ts`.
+- **Lazy Loading & Performance:** todas as 21 rotas em `src/app/app.routes.ts` usam `loadComponent`, `MarkdownPipe` importa apenas linguagens seletivas do `highlight.js/lib/core` e listas principais utilizam `trackBy` — bundle inicial de **~514 kB raw (~138 kB transfer)**.
+- **Autenticação e Guards:** `AuthService` gerencia sessão JWT (incluindo verificação de expiração, troca de código OAuth2 e logout completo), protegido por `authGuard`, `professorGuard` e `authAndLoggingInterceptor` (envia `Authorization: Bearer` somente para `environment.apiUrl` e encerra sessão em `401`).
+- **UX & Acessibilidade:** `ToastService` + `ToastContainerComponent` (`aria-live="polite"`, `role="status"`/`role="alert"`), modais com `role="dialog"` / `aria-modal="true"` e fechamento via `Escape`, links externos com `rel="noopener noreferrer"` e suporte a tema claro/escuro + Modo Foco.
+- **Ambientes:** configuração centralizada em `src/environments/environment.ts` (`http://localhost:8090/api`) e `src/environments/environment.prod.ts` (com `fileReplacements` no `angular.json`).
 
-A especificação visual completa está em [docs/landing-page-design-guide.md](../docs/landing-page-design-guide.md).
+---
 
-## Stack
-
-- Angular 19, TypeScript 5.7 e RxJS 7.
-- Angular Material/CDK em componentes internos que precisam deles.
-- CSS nativo com tokens em `src/styles-tokens.css`.
-- SSR pelo Angular e comunicação WebSocket com `ngx-socket-io`.
-- Cypress 13 para testes E2E.
-
-## Desenvolvimento
-
-Pré-requisitos: Node.js 22+ e npm 10+.
-
-```bash
-npm install
-npm start
-```
-
-A aplicação fica disponível em `http://localhost:4200`.
-
-## Build e testes
-
-```bash
-npm run build
-npm test
-npm run cypress:run
-npm run cypress:open
-```
-
-Os scripts disponíveis são os definidos em `package.json`: `start`, `build`, `watch`, `test`, `serve:ssr:ProjetoFinal`, `cypress:open` e `cypress:run`.
-
-## Estrutura relevante
+## 📁 Estrutura de Pastas
 
 ```text
 src/
+├── environments/
+│   ├── environment.ts             # API local (http://localhost:8090/api)
+│   └── environment.prod.ts        # API produção (/api)
 ├── app/
-│   ├── components/       # telas, navegação e demos da landing
-│   ├── services/         # integração com a API e estado
-│   ├── models/           # contratos TypeScript
-│   ├── guards/           # proteção de rotas
-│   └── app.routes.ts      # rotas da aplicação
-├── environments/         # configurações de ambiente
-├── styles.css            # estilos globais e primitives da landing
-└── styles-tokens.css     # tokens de cor, tipografia e espaçamento
+│   ├── components/                # Telas standalone, navegação e ToastContainerComponent
+│   ├── services/                  # AuthService, ToastService, PostagemService, SalaService, etc.
+│   ├── guards/                    # authGuard e professorGuard
+│   ├── interceptors/              # auth-and-logging.interceptor.ts
+│   ├── models/                    # Interfaces TypeScript (IDs UUID string + PageResponse<T>)
+│   ├── pipes/                     # MarkdownPipe e TimeAgoPipe
+│   └── app.routes.ts              # 21 rotas lazy-loaded
+├── server.ts                      # Servidor Express SSR endurecido
+├── styles.css & styles-tokens.css # Design tokens, animações e tema claro/escuro
+└── index.html                     # Carrega fontes e Material Icons
 ```
 
-## Documentação adicional
+---
 
-- [Guia de direção visual da landing](../docs/landing-page-design-guide.md)
-- [Documentação dos testes Cypress](cypress/README.md)
-- [Registro da remoção do Tailwind](REMOCAO-TAILWIND.md)
+## 🚀 Desenvolvimento
 
-## Integração
+Pré-requisitos: **Node.js 22+** e **npm 10+**.
 
-A aplicação usa a API Spring Boot em `http://localhost:8080/api`, autenticação por token e WebSocket conforme os serviços utilizados por cada fluxo.
+```bash
+# Instalar dependências
+npm ci --legacy-peer-deps
+
+# Iniciar servidor de desenvolvimento (http://localhost:4200)
+npm start
+```
+
+> Certifique-se de que o backend Spring Boot esteja rodando em `http://localhost:8090`.
+
+---
+
+## 🧪 Scripts de Qualidade, Testes e Build
+
+| Comando | Descrição |
+| :--- | :--- |
+| `npm start` | Servidor de desenvolvimento em `http://localhost:4200` |
+| `npx tsc --noEmit` | Verificação estrita de tipos TypeScript |
+| `npm run lint` | Executa ESLint 9 (TypeScript + templates Angular + acessibilidade) |
+| `npm run format` | Formata código com Prettier (`src/**/*.{ts,html,css}`) |
+| `npm run format:check` | Verifica formatação sem alterar arquivos |
+| `npm run test:unit:ci` | Executa os **31 testes unitários** (Karma/Jasmine em ChromeHeadless) |
+| `npm run build` | Build de produção SSR (`dist/projeto-final/`) |
+| `npm run serve:ssr:ProjetoFinal` | Executa o servidor SSR compilado (`node dist/projeto-final/server/server.mjs`) |
+| `npm run cypress:run` | Executa testes E2E Cypress |
+
+---
+
+## 📚 Documentação Relacionada
+
+- [README Principal do Projeto](../README.md)
+- [Guia de Segurança, Flyway e Docker](../docs/SECURITY_AND_OPERATIONS.md)
+- [Guia Visual da Landing Page](../docs/landing-page-design-guide.md)
+- [Documentação dos Testes Cypress](cypress/README.md)

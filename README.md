@@ -1,234 +1,285 @@
-# 📚 Plataforma Acadêmica UNINASSAU
+# 📚 Plataforma Acadêmica Integrada
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Java](https://img.shields.io/badge/Java-21-orange)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.0-brightgreen)](https://spring.io/projects/spring-boot)
-[![Angular](https://img.shields.io/badge/Angular-19-red)](https://angular.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-blue)](https://www.postgresql.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-21-orange)](https://adoptium.net/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen)](https://spring.io/projects/spring-boot)
+[![Angular](https://img.shields.io/badge/Angular-19%20SSR-red)](https://angular.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
+[![Flyway](https://img.shields.io/badge/Migrations-Flyway-cc0200)](https://flywaydb.org/)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088ff)](.github/workflows/ci.yml)
 
-Uma plataforma digital integrada para potencializar a interação acadêmica entre professores e alunos da UNINASSAU, oferecendo ferramentas modernas de comunicação, acompanhamento de desempenho e gestão educacional.
+Plataforma digital fullstack desenvolvida para integrar **professores e alunos** em um ambiente acadêmico colaborativo: salas de aula virtuais, atividades com entrega de arquivos e correção, dashboard de desempenho e frequência, feed social com Markdown, comentários, chat privado, amizades e comunidades.
 
-## 📋 Sobre o Projeto
+---
 
-Esta plataforma fullstack foi desenvolvida como projeto final da disciplina de **Arquitetura de Software** da UNINASSAU. O sistema visa modernizar o ambiente acadêmico através de uma interface intuitiva e funcionalidades colaborativas, facilitando o processo de ensino-aprendizagem.
+## 📌 Sumário
 
-### 🎯 Principais Objetivos
-- ✅ Centralizar informações acadêmicas em um ambiente digital unificado
-- ✅ Facilitar a comunicação síncrona e assíncrona entre docentes e discentes
-- ✅ Proporcionar ferramentas de acompanhamento de desempenho individual
-- ✅ Oferecer recursos colaborativos como fóruns e notificações em tempo real
-- ✅ Garantir segurança e privacidade dos dados acadêmicos
-- ✅ Promover uma experiência moderna alinhada às melhores práticas de UX/UI
+- [Visão Geral e Funcionalidades](#-visão-geral-e-funcionalidades)
+- [Arquitetura do Sistema](#️-arquitetura-do-sistema)
+- [Stack Tecnológica](#-stack-tecnológica)
+- [Estrutura do Repositório](#-estrutura-do-repositório)
+- [Como Executar](#-como-executar)
+  - [Opção 1: Docker Compose (Recomendado)](#opção-1-docker-compose-recomendado)
+  - [Opção 2: Execução Local (Desenvolvimento)](#opção-2-execução-local-desenvolvimento)
+- [URLs e Portas](#-urls-e-portas)
+- [Principais Endpoints da API](#-principais-endpoints-da-api)
+- [Segurança e Qualidade](#-segurança-e-qualidade)
+- [Testes, Lint e CI](#-testes-lint-e-ci)
+- [Documentação Complementar](#-documentação-complementar)
+- [Equipe e Licença](#-equipe-e-licença)
 
-## 🏗️ Arquitetura e Tecnologias
+---
 
-### Backend (Spring Boot)
-- **Java 21** - Linguagem de programação principal
-- **Spring Boot 3.4.0** - Framework para desenvolvimento de aplicações Java
-- **Spring Data JPA** - Persistência de dados com Hibernate
-- **Spring Security** - Autenticação e autorização
-- **Spring WebSocket** - Comunicação em tempo real
-- **PostgreSQL** - Banco de dados relacional
-- **Maven** - Gerenciamento de dependências e build
-
-### Frontend (Angular)
-- **Angular 19** - Framework SPA (Single Page Application)
-- **TypeScript** - Superset do JavaScript com tipagem estática
-- **Angular Material** - Componentes UI/UX modernos
-- **RxJS** - Programação reativa para operações assíncronas
-- **ngx-socket-io** - Cliente WebSocket para Angular
-- **Node.js 22 + NPM** - Ambiente de execução e gerenciamento de pacotes
-
-### Infraestrutura
-- **PostgreSQL 15** - Sistema de gerenciamento de banco de dados
-- **WebSocket/STOMP** - Protocolo para comunicação bidirecional
-- **RESTful API** - Arquitetura de comunicação entre frontend e backend
-- **JWT** - Autenticação stateless (planejado)
-
-## 📁 Estrutura do Projeto
-
-```
-plataforma-academica/
-├── plataforma-academica-spring/          # Backend - API REST
-│   ├── src/main/java/com/plataforma_academica/plataforma/
-│   │   ├── config/                      # Configurações (WebSocket, Security)
-│   │   ├── controller/                  # Endpoints REST
-│   │   ├── dto/                         # Data Transfer Objects
-│   │   ├── model/                       # Entidades JPA
-│   │   ├── repository/                  # Interfaces de persistência
-│   │   ├── service/                     # Regras de negócio
-│   │   └── PlataformaAcademicaApplication.java
-│   ├── src/main/resources/
-│   │   ├── application.properties       # Configurações da aplicação
-│   │   └── data.sql                     # Scripts de inicialização (opcional)
-│   ├── src/test/                        # Testes unitários e integração
-│   ├── pom.xml                          # Dependências Maven
-│   └── README.md                        # Documentação específica do backend
-│
-├── plataforma-academica-angular/         # Frontend - SPA
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── components/              # Componentes reutilizáveis
-│   │   │   ├── models/                  # Interfaces TypeScript
-│   │   │   ├── services/                # Serviços de integração
-│   │   │   ├── guards/                  # Guards de rota
-│   │   │   └── app.config.ts            # Configurações da aplicação
-│   │   ├── assets/                      # Recursos estáticos
-│   │   ├── environments/                # Configurações por ambiente
-│   │   └── index.html                   # Template principal
-│   ├── angular.json                     # Configurações do Angular CLI
-│   ├── package.json                     # Dependências NPM
-│   ├── tsconfig.json                    # Configurações TypeScript
-│   └── README.md                        # Documentação específica do frontend
-│
-├── docs/                                # Documentação adicional
-│   ├── CONFIGURACAO_LOGIN_SOCIAL.md
-│   ├── ERRO_BACKEND.md
-│   ├── INSTRUCOES_OAUTH_RAPIDO.md
-│   ├── RESUMO_PROJETO.md
-│   ├── SOLUCAO_ERROS.md
-│   └── SOLUCAO_FAILED_FETCH.md
-│
-├── .gitignore                           # Arquivos ignorados pelo Git
-├── README.md                            # Este arquivo
-└── RESUMO_PROJETO.md                    # Resumo executivo do projeto
-```
-
-## 🚀 Instalação e Execução
-
-### Pré-requisitos
-- **Java 21** ou superior
-- **Node.js 22** ou superior
-- **PostgreSQL 15** ou superior
-- **Maven 3.9+** (opcional, wrapper incluído)
-- **Git** para controle de versão
-
-### 1. Clonagem do Repositório
-```bash
-git clone https://github.com/rhianpb/ProjetoFinal.git
-cd ProjetoFinal-nassau
-```
-
-### 2. Configuração do Banco de Dados
-```bash
-# Criar banco de dados PostgreSQL
-sudo -u postgres createdb plataforma_academica
-
-# Executar migrações (se aplicável)
-# Scripts SQL estão localizados em plataforma-academica-spring/
-```
-
-### 3. Backend - Spring Boot
-```bash
-cd plataforma-academica-spring
-
-# Compilar e executar
-./mvnw clean install
-./mvnw spring-boot:run
-
-# Ou usando Maven instalado
-mvn clean install
-mvn spring-boot:run
-```
-
-**API disponível em:** `http://localhost:8080`
-
-### 4. Frontend - Angular
-```bash
-cd plataforma-academica-angular
-
-# Instalar dependências
-npm install
-
-# Executar em modo desenvolvimento
-npm start
-# ou
-ng serve --port 4200
-```
-
-**Aplicação disponível em:** `http://localhost:4200`
-
-## ✨ Funcionalidades Implementadas
+## ✨ Visão Geral e Funcionalidades
 
 ### 🎓 Gestão Acadêmica
-- **Dashboard Interativo**: Visualização de métricas de desempenho e progresso
-- **Sistema de Atividades**: Criação, distribuição e acompanhamento de tarefas
-- **Avaliações e Notas**: Registro e consulta de desempenhos acadêmicos
-- **Calendário Acadêmico**: Controle de prazos e eventos importantes
+- **Salas de Aula Virtuais:** criação por professores com código de convite único (`codigoSala`), gestão de membros e solicitações de entrada (aprovação/rejeição).
+- **Atividades e Submissões:** publicação de atividades com prazo, pontuação e anexo; envio de entregas pelos alunos com upload validado; correção com nota, feedback e controle de recebimento.
+- **Frequência e Dashboard:** registro de presença por sala/data (com unicidade por aluno/sala/dia) e painel analítico com médias, submissões e gráficos (`Chart.js`).
 
-### 💬 Comunicação e Colaboração
-- **Notificações em Tempo Real**: Sistema WebSocket para alertas instantâneos
-- **Fóruns de Discussão**: Espaços para troca de conhecimento
-- **Mensagens Diretas**: Comunicação privada entre usuários
-- **Grupos de Estudo**: Organização de salas virtuais
+### 💬 Rede Social e Colaboração
+- **Feed Acadêmico:** postagens com suporte a Markdown + destaque de sintaxe, imagens, curtidas e filtros (*Todas*, *Amigos*, *Mais Curtidas*).
+- **Comentários e Artigos:** comentários vinculados a postagens, salas ou atividades; publicação e edição de artigos acadêmicos.
+- **Amizades, Comunidades e Chat:** solicitações de amizade bidirecionais sem duplicidade, comunidades temáticas, notificações com polling resiliente e mensagens diretas (chat flutuante).
 
-### 👥 Gestão de Usuários
-- **Perfis Diferenciados**: Professores, alunos e administradores
-- **Autenticação Segura**: Controle de acesso baseado em roles
-- **Perfis Personalizáveis**: Informações acadêmicas e pessoais
-- **Histórico de Interações**: Rastreamento de participação
+### 🎨 Experiência do Usuário (Angular 19 SSR)
+- **Server-Side Rendering (SSR)** compatível com navegação protegida via `authGuard` e `professorGuard`.
+- **Lazy Loading** em todas as 21 rotas da aplicação e bundle inicial otimizado (~514 kB raw / ~138 kB transfer).
+- **Notificações Toast Acessíveis** (`aria-live="polite"`, sem `window.alert`), alternância de tema claro/escuro, Modo Foco e Paleta de Comandos.
 
-### 📊 Analytics e Relatórios
-- **Métricas de Desempenho**: Estatísticas individuais e coletivas
-- **Relatórios de Frequência**: Controle de presença em atividades
-- **Análises de Engajamento**: Indicadores de participação ativa
-- **Exportação de Dados**: Relatórios em formatos diversos
+---
 
-## 🧪 Testes
+## 🏗️ Arquitetura do Sistema
 
-### Backend (JUnit)
+```mermaid
+flowchart LR
+    User["Navegador / Cliente"] --> FE["Frontend Angular 19 SSR\n(:4200 dev | :4000 Docker)"]
+    FE -- "HTTP REST + Bearer JWT\n/api/*" --> API["Backend Spring Boot 3.5\n(:8090)"]
+    FE -- "WebSocket STOMP /ws" --> API
+    API --> SEC["Spring Security\nJWT HS256 + RBAC + IDOR"]
+    SEC --> SVC["Services + Bean Validation\n@Transactional + Pageable"]
+    SVC --> DB[("PostgreSQL 16\nSchema Flyway V1")]
+    SVC --> FS["Armazenamento de Uploads\nFileStorageService (/uploads)"]
+    API --> DOCS["OpenAPI 3 / Swagger UI\n/swagger-ui.html"]
+```
+
+---
+
+## 🔧 Stack Tecnológica
+
+| Camada | Tecnologias |
+| :--- | :--- |
+| **Backend** | Java 21, Spring Boot 3.5.16, Spring Web, Spring Data JPA (Hibernate 6), Spring Security (JWT HS256 + OAuth2 Client), Spring WebSocket (STOMP/SockJS), Bean Validation, Spring Boot Actuator, SpringDoc OpenAPI 2.8 |
+| **Banco de Dados** | PostgreSQL 16 (produção/Docker), H2 em memória (testes automatizados), Flyway (`V1__init_schema.sql` + `ddl-auto=validate`) |
+| **Frontend** | Angular 19 (Standalone Components + SSR Express), TypeScript 5.7, RxJS 7, Angular Material/CDK, Chart.js, Marked + Highlight.js Core |
+| **Qualidade & DevOps** | JUnit 5 + Mockito + MockMvc + Spring Security Test (283 testes), Karma/Jasmine (31 specs), Cypress 13, ESLint 9 + Prettier, Docker multi-stage + Docker Compose, GitHub Actions CI |
+
+---
+
+## 📁 Estrutura do Repositório
+
+```text
+ProjetoFinal/
+├── .github/workflows/ci.yml              # Pipeline CI (Maven tests/build + Angular lint/tsc/test/build)
+├── docker-compose.yml                    # Orquestração PostgreSQL + Backend + Frontend SSR
+├── .env.example                          # Modelo de variáveis de ambiente
+├── docs/                                 # Documentação de arquitetura, DDD, testes e segurança
+│   ├── SECURITY_AND_OPERATIONS.md        # Guia de segurança (JWT, RBAC, IDOR), Flyway e Docker
+│   ├── TESTING_GUIDE.md                  # Estratégia e execução de testes
+│   ├── REFATORACAO_UUID.md               # Histórico da padronização de IDs UUID
+│   ├── landing-page-design-guide.md      # Direção visual da landing page
+│   ├── architecture/                     # ADRs, Context Map, ER/UML, DDD e Sagas
+│   ├── domain/                           # Contextos delimitados (Academic, Identity, Social)
+│   └── quality/                          # Padrões de código e testes
+├── plataforma-academica-spring/          # Backend Spring Boot 3.5 (Java 21)
+│   ├── Dockerfile                        # Build multi-stage JDK 21 -> JRE 21 (non-root)
+│   ├── pom.xml
+│   ├── README.md                         # Documentação detalhada do backend
+│   └── src/
+│       ├── main/java/.../plataforma/
+│       │   ├── config/                   # SecurityConfig, JpaConfig, OpenApiConfig, CORS, WebSocket
+│       │   ├── security/                 # JwtService, JwtAuthenticationFilter, CurrentUserSecurity
+│       │   ├── controller/               # Controllers REST (/api/*)
+│       │   ├── service/                  # Regras de negócio, FileStorageService, transações
+│       │   ├── repository/               # Repositórios Spring Data JPA
+│       │   ├── model/                    # Entidades JPA (UUID)
+│       │   ├── dto/ & mapper/            # DTOs validados (@Valid) e mapeadores
+│       │   └── exception/                # GlobalExceptionHandler (400/403/404/409/500)
+│       ├── main/resources/
+│       │   ├── application.properties
+│       │   └── db/migration/V1__init_schema.sql
+│       └── test/                         # 40 classes de teste (283 testes)
+└── plataforma-academica-angular/         # Frontend Angular 19 SSR
+    ├── Dockerfile                        # Build multi-stage Node 22 (non-root)
+    ├── eslint.config.mjs & .prettierrc   # Linting e formatação
+    ├── package.json
+    ├── README.md                         # Documentação detalhada do frontend
+    └── src/
+        ├── environments/                 # environment.ts e environment.prod.ts
+        └── app/
+            ├── components/               # Componentes standalone + ToastContainer
+            ├── services/                 # AuthService, ToastService e clients HTTP
+            ├── guards/                   # authGuard e professorGuard
+            ├── interceptors/             # Interceptor JWT + tratamento 401
+            ├── models/                   # Contratos TypeScript + PageResponse<T>
+            └── pipes/                    # MarkdownPipe e TimeAgoPipe
+```
+
+---
+
+## 🚀 Como Executar
+
+### Opção 1: Docker Compose (Recomendado)
+
+Pré-requisitos: **Docker** e **Docker Compose**.
+
+```bash
+# 1. Clone o repositório
+git clone git@github.com:PauloHFA/PlataformaAcademica.git
+cd PlataformaAcademica
+
+# 2. Crie o arquivo .env a partir do exemplo e defina senhas fortes
+cp .env.example .env
+# Edite POSTGRES_PASSWORD e JWT_SECRET (mínimo 32 caracteres)
+
+# 3. Suba PostgreSQL + Backend (com Flyway) + Frontend SSR
+docker compose up -d --build
+
+# 4. Acompanhe os logs (opcional)
+docker compose logs -f
+```
+
+> Na primeira subida, o Flyway cria automaticamente todas as 26 tabelas e índices via `V1__init_schema.sql` e o Hibernate valida o schema (`ddl-auto=validate`).
+
+### Opção 2: Execução Local (Desenvolvimento)
+
+Pré-requisitos: **Java 21+**, **Node.js 22+**, **PostgreSQL 16+** (ou 15+).
+
+#### 1. Banco de Dados
+Crie o banco `plataforma_academica` no PostgreSQL:
+```sql
+CREATE DATABASE plataforma_academica;
+```
+
+#### 2. Backend (Spring Boot)
+Configure as variáveis de ambiente obrigatórias (`DB_PASSWORD` e `JWT_SECRET`) e inicie o servidor:
+
+```powershell
+# PowerShell (Windows)
+cd plataforma-academica-spring
+$env:DB_URL="jdbc:postgresql://localhost:5432/plataforma_academica"
+$env:DB_USERNAME="postgres"
+$env:DB_PASSWORD="sua_senha_do_postgres"
+$env:JWT_SECRET="uma-chave-secreta-local-com-mais-de-32-caracteres-123456"
+.\mvnw.cmd spring-boot:run
+```
+
+```bash
+# Bash (Linux/macOS)
+cd plataforma-academica-spring
+export DB_URL="jdbc:postgresql://localhost:5432/plataforma_academica"
+export DB_USERNAME="postgres"
+export DB_PASSWORD="sua_senha_do_postgres"
+export JWT_SECRET="uma-chave-secreta-local-com-mais-de-32-caracteres-123456"
+./mvnw spring-boot:run
+```
+
+#### 3. Frontend (Angular)
+```bash
+cd plataforma-academica-angular
+npm ci --legacy-peer-deps
+npm start
+```
+
+---
+
+## 🌐 URLs e Portas
+
+| Serviço | Ambiente Local | Docker Compose |
+| :--- | :--- | :--- |
+| **Frontend (Angular)** | `http://localhost:4200` | `http://localhost:4000` |
+| **Backend API** | `http://localhost:8090/api` | `http://localhost:8090/api` |
+| **Swagger UI (OpenAPI)** | `http://localhost:8090/swagger-ui.html` | `http://localhost:8090/swagger-ui.html` |
+| **OpenAPI JSON** | `http://localhost:8090/v3/api-docs` | `http://localhost:8090/v3/api-docs` |
+| **Healthcheck Público** | `http://localhost:8090/api/health` | `http://localhost:8090/api/health` |
+
+---
+
+## 📡 Principais Endpoints da API
+
+A documentação interativa completa está disponível em `/swagger-ui.html` (use o botão **Authorize** para informar `Bearer <token>`).
+
+| Domínio | Endpoints Principais | Paginação |
+| :--- | :--- | :--- |
+| **Autenticação** | `POST /api/usuarios/login`, `POST /api/usuarios/cadastro`, `POST /api/professores/login`, `POST /api/professores/cadastro`, `POST /api/auth/oauth2/exchange`, `GET /api/usuarios/confirmar-email` | — |
+| **Usuários & Perfis** | `GET /api/usuarios`, `GET /api/usuarios/{id}`, `GET/POST/PUT /api/perfis` | `GET /api/usuarios/paginado` |
+| **Salas de Aula** | `GET /api/saladeaula`, `POST /api/saladeaula/criar/{criadorId}`, `GET /api/saladeaula/{id}`, `POST /api/saladeaula/{salaId}/atividade/criar/{creatorId}` | `GET /api/saladeaula/paginado` |
+| **Submissões** | `POST /api/submissaoatividade/atividade/{atividadeId}/aluno/{alunoId}`, `GET /api/submissaoatividade/atividade/{atividadeId}`, `PUT /api/submissaoatividade/corrigir/{submissaoId}` | — |
+| **Feed & Comentários** | `GET/POST /api/postagens`, `POST /api/postagens/{id}/curtir`, `GET/POST/PUT/DELETE /api/comentario` | `GET /api/postagens/paginado` |
+| **Artigos & Comunidades** | `GET/POST/PUT/DELETE /api/artigos`, `GET/POST/DELETE /api/comunidades` | `GET /api/artigos/paginado`, `GET /api/comunidades/paginado` |
+| **Social & Chat** | `POST /api/amizades`, `PATCH /api/amizades/{id}/resposta`, `POST /api/mensagens/enviar`, `GET /api/mensagens/conversas/{usuarioId}` | — |
+| **Dashboard & Frequência** | `GET /api/dashboard/aluno/{alunoId}/sala/{salaId}`, `POST /api/frequencia/registrar` | — |
+
+> Todos os endpoints `/paginado` aceitam `?page=0&size=20&sort=campo,asc` com limite máximo de `100` itens por página (`max-page-size=100`).
+
+---
+
+## 🛡️ Segurança e Qualidade
+
+- **Autenticação Stateless JWT (HS256):** tokens assinados em `JwtService`, validados por `JwtAuthenticationFilter` e gerenciados no frontend por `AuthService` + interceptor HTTP (que envia `Authorization` apenas para `environment.apiUrl` e encerra a sessão em `401`).
+- **RBAC e Proteção contra IDOR/BOLA:** endpoints administrativos e docentes protegidos por roles (`ROLE_PROFESSOR`, `ROLE_ADMIN`) e verificação de propriedade em serviços/controllers via `CurrentUserSecurity` (impede ler/editar/excluir postagens, comentários, perfis, amizades, notificações, submissões ou mensagens de terceiros).
+- **Upload Seguro:** `FileStorageService` + `FileController` validam MIME/extensão permitida e bloqueiam *Path Traversal* (`../`, separadores e escapes fora de `uploads/`), servindo arquivos com `X-Content-Type-Options: nosniff`.
+- **Validação e Tratamento Global de Erros:** Bean Validation (`@Valid`) nos DTOs e `GlobalExceptionHandler` retornando códigos HTTP semânticos (`400`, `403`, `404`, `409`, `500`) sem vazar stack traces.
+- **Migrações Controladas:** Flyway versiona o banco (`V1__init_schema.sql`) com `spring.jpa.hibernate.ddl-auto=validate`.
+
+Mais detalhes em [docs/SECURITY_AND_OPERATIONS.md](docs/SECURITY_AND_OPERATIONS.md).
+
+---
+
+## 🧪 Testes, Lint e CI
+
+### Backend (283 testes — 40 classes)
 ```bash
 cd plataforma-academica-spring
 ./mvnw test
 ```
+Inclui testes unitários de serviços, `@WebMvcTest` de controllers, testes de integração com H2, validação de schema Flyway (`FlywaySchemaValidationTest`), segurança JWT/RBAC (`SecurityConfigIntegrationTest`), IDOR e Bean Validation (`IdorAndValidationIntegrationTest`), paginação (`PaginationIntegrationTest`) e OpenAPI (`OpenApiIntegrationTest`).
 
-### Frontend (Jasmine/Karma)
+### Frontend (31 specs + TypeScript + ESLint + Build SSR)
 ```bash
 cd plataforma-academica-angular
-npm test
+npx tsc --noEmit           # Verificação de tipos
+npm run lint               # ESLint 9 (TypeScript + templates + acessibilidade)
+npm run format:check       # Verificação Prettier
+npm run test:unit:ci       # Testes unitários Karma/Jasmine (ChromeHeadless)
+npm run build              # Build de produção SSR
 ```
 
-## 📚 Documentação Adicional
-
-- [Resumo Executivo do Projeto](RESUMO_PROJETO.md)
-- [Configuração de Login Social](CONFIGURACAO_LOGIN_SOCIAL.md)
-- [Instruções OAuth Rápido](INSTRUCOES_OAUTH_RAPIDO.md)
-- [Soluções de Problemas](SOLUCAO_ERROS.md)
-- [Documentação do Backend](plataforma-academica-spring/README.md)
-- [Documentação do Frontend](plataforma-academica-angular/README.md)
-
-## 👨‍💻 Equipe de Desenvolvimento
-
-| Nome | Matrícula | Papel |
-|------|-----------|-------|
-| **Rafael Victor** | 03351641 | Desenvolvedor |
-| **Rhian Pablo** | 03347356 | Desenvolvedor |
-| **Paulo Henrique Ferreira de Albuquerque** | - | Desenvolvedor e Documentador |
-
-**Instituição:** Centro Universitário Maurício de Nassau (UNINASSAU)  
-**Disciplina:** Arquitetura de Software  
-**Período:** 2026.1
-
-## 🤝 Como Contribuir
-
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
-### Padrões de Código
-- **Backend**: Seguir convenções Java e Spring Boot
-- **Frontend**: Seguir Angular Style Guide
-- **Commits**: Usar mensagens descritivas em português
-- **Testes**: Manter cobertura mínima de 80%
-
-## 📄 Licença
-
-Este projeto é distribuído sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+### Integração Contínua
+O workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) executa automaticamente toda a suíte backend e frontend a cada `push` ou `pull_request` nas branches `main` e `develop`.
 
 ---
 
-**Status do Projeto:** 🚧 Em Desenvolvimento (MVP Funcional)
+## 📚 Documentação Complementar
 
-Para dúvidas ou sugestões, entre em contato com a equipe de desenvolvimento.
+- [Guia de Segurança, Flyway e Operação (Docker)](docs/SECURITY_AND_OPERATIONS.md)
+- [Documentação do Backend (Spring Boot)](plataforma-academica-spring/README.md)
+- [Documentação do Frontend (Angular 19 SSR)](plataforma-academica-angular/README.md)
+- [Resumo Executivo do Projeto](RESUMO_PROJETO.md)
+- [Configuração de Login Social (OAuth2)](CONFIGURACAO_LOGIN_SOCIAL.md) e [Guia Rápido OAuth2](INSTRUCOES_OAUTH_RAPIDO.md)
+- [Guia de Testes](docs/TESTING_GUIDE.md)
+- [Arquitetura DDD & Context Map](docs/architecture/context-map.md) | [Diagrama ER/UML](docs/architecture/database-er-uml.md)
+- [Guia Visual da Landing Page](docs/landing-page-design-guide.md)
+
+---
+
+## 👨‍💻 Equipe e Licença
+
+| Nome | Matrícula | Papel |
+| :--- | :--- | :--- |
+| **Rafael Victor** | 03351641 | Desenvolvedor |
+| **Rhian Pablo** | 03347356 | Desenvolvedor |
+| **Paulo Henrique Ferreira de Albuquerque** | — | Desenvolvedor Fullstack, Arquitetura & Documentação |
+
+**Instituição:** Centro Universitário Maurício de Nassau (UNINASSAU) — Disciplina de Arquitetura de Software.  
+Distribuído sob a licença **MIT** — consulte [LICENSE](LICENSE).

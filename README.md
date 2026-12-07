@@ -7,6 +7,8 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
 [![Flyway](https://img.shields.io/badge/Migrations-Flyway-cc0200)](https://flywaydb.org/)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088ff)](.github/workflows/ci.yml)
+[![CD](https://img.shields.io/badge/CD-GHCR%20%26%20Release-2ea44f)](.github/workflows/cd.yml)
+[![Security](https://img.shields.io/badge/Security-CodeQL%20%26%20Trivy-6f42c1)](.github/workflows/security.yml)
 
 Plataforma digital fullstack desenvolvida para integrar **professores e alunos** em um ambiente acadêmico colaborativo: salas de aula virtuais, atividades com entrega de arquivos e correção, dashboard de desempenho e frequência, feed social com Markdown, comentários, chat privado, amizades e comunidades.
 
@@ -24,7 +26,7 @@ Plataforma digital fullstack desenvolvida para integrar **professores e alunos**
 - [URLs e Portas](#-urls-e-portas)
 - [Principais Endpoints da API](#-principais-endpoints-da-api)
 - [Segurança e Qualidade](#-segurança-e-qualidade)
-- [Testes, Lint e CI](#-testes-lint-e-ci)
+- [Testes, Lint e Pipeline CI/CD](#-testes-lint-e-pipeline-cicd)
 - [Documentação Complementar](#-documentação-complementar)
 - [Equipe e Licença](#-equipe-e-licença)
 
@@ -72,7 +74,7 @@ flowchart LR
 | **Backend** | Java 21, Spring Boot 3.5.16, Spring Web, Spring Data JPA (Hibernate 6), Spring Security (JWT HS256 + OAuth2 Client), Spring WebSocket (STOMP/SockJS), Bean Validation, Spring Boot Actuator, SpringDoc OpenAPI 2.8 |
 | **Banco de Dados** | PostgreSQL 16 (produção/Docker), H2 em memória (testes automatizados), Flyway (`V1__init_schema.sql` + `ddl-auto=validate`) |
 | **Frontend** | Angular 19 (Standalone Components + SSR Express), TypeScript 5.7, RxJS 7, Angular Material/CDK, Chart.js, Marked + Highlight.js Core |
-| **Qualidade & DevOps** | JUnit 5 + Mockito + MockMvc + Spring Security Test (283 testes), Karma/Jasmine (31 specs), Cypress 13, ESLint 9 + Prettier, Docker multi-stage + Docker Compose, GitHub Actions CI |
+| **Qualidade & DevOps** | JUnit 5 + Mockito + MockMvc + Spring Security Test (283 testes), Karma/Jasmine (31 specs), Cypress 13, ESLint 9 + Prettier, Docker multi-stage (JRE 21 + Nginx unprivileged) + Docker Compose, GitHub Actions CI/CD (GHCR, Release, CodeQL, Trivy, Dependabot) |
 
 ---
 
@@ -80,8 +82,14 @@ flowchart LR
 
 ```text
 ProjetoFinal/
-├── .github/workflows/ci.yml              # Pipeline CI (Maven tests/build + Angular lint/tsc/test/build)
-├── docker-compose.yml                    # Orquestração PostgreSQL + Backend + Frontend SSR
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml                        # CI: Maven tests + Angular lint/tsc/test/build + Docker smoke
+│   │   ├── cd.yml                        # CD: Quality Gate -> Build/Push GHCR -> Release -> Deploy SSH
+│   │   └── security.yml                  # Segurança: CodeQL (Java & TS) + Trivy (vuln/secret/IaC)
+│   └── dependabot.yml                    # Atualizações semanais (Maven, npm, Docker, GitHub Actions)
+├── docker-compose.yml                    # Build local PostgreSQL + Backend + Frontend (Nginx proxy)
+├── docker-compose.prod.yml               # Produção usando imagens publicadas no GHCR
 ├── .env.example                          # Modelo de variáveis de ambiente
 ├── docs/                                 # Documentação de arquitetura, DDD, testes e segurança
 │   ├── SECURITY_AND_OPERATIONS.md        # Guia de segurança (JWT, RBAC, IDOR), Flyway e Docker
@@ -109,8 +117,9 @@ ProjetoFinal/
 │       │   ├── application.properties
 │       │   └── db/migration/V1__init_schema.sql
 │       └── test/                         # 40 classes de teste (283 testes)
-└── plataforma-academica-angular/         # Frontend Angular 19 SSR
-    ├── Dockerfile                        # Build multi-stage Node 22 (non-root)
+└── plataforma-academica-angular/         # Frontend Angular 19
+    ├── Dockerfile                        # Build multi-stage Node 22 -> Nginx unprivileged (:4000)
+    ├── nginx.conf                        # SPA fallback + proxy reverso /api, /uploads e /ws -> backend:8090
     ├── eslint.config.mjs & .prettierrc   # Linting e formatação
     ├── package.json
     ├── README.md                         # Documentação detalhada do frontend
@@ -142,8 +151,11 @@ cd PlataformaAcademica
 cp .env.example .env
 # Edite POSTGRES_PASSWORD e JWT_SECRET (mínimo 32 caracteres)
 
-# 3. Suba PostgreSQL + Backend (com Flyway) + Frontend SSR
+# 3. Suba PostgreSQL + Backend (com Flyway) + Frontend (Nginx :4000 com proxy para /api)
 docker compose up -d --build
+
+# Ou, em produção, utilize diretamente as imagens publicadas no GHCR:
+# docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 
 # 4. Acompanhe os logs (opcional)
 docker compose logs -f
@@ -236,7 +248,7 @@ Mais detalhes em [docs/SECURITY_AND_OPERATIONS.md](docs/SECURITY_AND_OPERATIONS.
 
 ---
 
-## 🧪 Testes, Lint e CI
+## 🧪 Testes, Lint e Pipeline CI/CD
 
 ### Backend (283 testes — 40 classes)
 ```bash
@@ -245,18 +257,41 @@ cd plataforma-academica-spring
 ```
 Inclui testes unitários de serviços, `@WebMvcTest` de controllers, testes de integração com H2, validação de schema Flyway (`FlywaySchemaValidationTest`), segurança JWT/RBAC (`SecurityConfigIntegrationTest`), IDOR e Bean Validation (`IdorAndValidationIntegrationTest`), paginação (`PaginationIntegrationTest`) e OpenAPI (`OpenApiIntegrationTest`).
 
-### Frontend (31 specs + TypeScript + ESLint + Build SSR)
+### Frontend (31 specs + TypeScript + ESLint + Build)
 ```bash
 cd plataforma-academica-angular
 npx tsc --noEmit           # Verificação de tipos
 npm run lint               # ESLint 9 (TypeScript + templates + acessibilidade)
 npm run format:check       # Verificação Prettier
 npm run test:unit:ci       # Testes unitários Karma/Jasmine (ChromeHeadless)
-npm run build              # Build de produção SSR
+npm run build              # Build de produção (dist/projeto-final/browser)
 ```
 
-### Integração Contínua
-O workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) executa automaticamente toda a suíte backend e frontend a cada `push` ou `pull_request` nas branches `main` e `develop`.
+### Pipeline CI/CD (GitHub Actions + GHCR)
+
+```mermaid
+flowchart LR
+    PR["PR / Push"] --> CI["CI: Backend (283 tests)\n+ Frontend (tsc/lint/31 specs/build)"]
+    CI --> SMOKE["Docker Compose\nBuild & HTTP Smoke Tests"]
+    PR --> SEC["Security Scan\nCodeQL + Trivy (FS/Secrets/IaC)"]
+    SMOKE -- "Push em main ou tag v*.*.*" --> GHCR["Build & Push Imagens\nghcr.io + Trivy Image Scan"]
+    GHCR -- "Tag v*.*.*" --> REL["GitHub Release\nNotas automáticas"]
+    GHCR -- "main + DEPLOY_ENABLED=true" --> DEP["Deploy SSH\ndocker-compose.prod.yml"]
+```
+
+| Workflow | Gatilhos | O que executa |
+| :--- | :--- | :--- |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | PR (`main`/`develop`), push (`develop`), `workflow_call`, manual | Testes Maven + artefatos Surefire, `tsc`/ESLint/unit tests/build Angular e smoke test real da stack Docker Compose (`:8090/api/health`, `/v3/api-docs`, `:4000/` e proxy `/api/health`) |
+| [`.github/workflows/cd.yml`](.github/workflows/cd.yml) | Push em `main`, tags `v*.*.*`, manual | Roda o `ci.yml` como quality gate, publica imagens em `ghcr.io/<owner>/plataforma-academica-{backend,frontend}`, escaneia as imagens com Trivy, cria **GitHub Release** em tags semânticas e faz **deploy SSH opcional** em produção |
+| [`.github/workflows/security.yml`](.github/workflows/security.yml) | Push/PR em `main`, semanal (segundas 06h UTC), manual | Análise estática **CodeQL** (Java e TypeScript) + **Trivy** (vulnerabilidades, segredos vazados e misconfigurações Docker/IaC) com upload SARIF para a aba *Security* |
+| [`.github/dependabot.yml`](.github/dependabot.yml) | Semanal (segundas 06h BRT) | PRs automáticos de atualização para Maven, npm, Dockerfiles e GitHub Actions |
+
+#### Publicar uma nova Release versionada
+```bash
+git tag v1.0.0
+git push paulo v1.0.0
+```
+Ao enviar a tag, o workflow `cd.yml` executa todo o quality gate, publica as imagens `:v1.0.0`, `:1.0.0` e `:1.0` no GHCR e cria automaticamente a Release no GitHub com instruções de deploy. Para ativar o deploy automático via SSH em servidor próprio, consulte [docs/SECURITY_AND_OPERATIONS.md](docs/SECURITY_AND_OPERATIONS.md).
 
 ---
 

@@ -67,7 +67,7 @@ npm start
 | `npm run format` | Formata código com Prettier (`src/**/*.{ts,html,css}`) |
 | `npm run format:check` | Verifica formatação sem alterar arquivos |
 | `npm run test:unit:ci` | Executa os **31 testes unitários** (Karma/Jasmine em ChromeHeadless) |
-| `npm run build` | Build de produção SSR (`dist/projeto-final/`) |
+| `npm run build` | Build de produção (`dist/projeto-final/browser`) servido pelo Nginx no Docker |
 | `npm run serve:ssr:ProjetoFinal` | Executa o servidor SSR compilado (`node dist/projeto-final/server/server.mjs`) |
 | `npm run cypress:run` | Executa testes E2E Cypress |
 

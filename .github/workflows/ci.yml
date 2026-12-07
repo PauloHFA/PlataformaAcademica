@@ -2,9 +2,14 @@ name: CI — Plataforma Acadêmica
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ develop ]
   pull_request:
     branches: [ main, develop ]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -31,14 +36,23 @@ jobs:
       - name: Grant execute permission for mvnw
         run: chmod +x mvnw
 
-      - name: Run Maven tests (unit + integration + Flyway validate)
+      - name: Run Maven tests (unit, integration, Flyway, IDOR & OpenAPI)
         run: ./mvnw test --batch-mode --no-transfer-progress
 
-      - name: Package JAR (skip tests)
+      - name: Upload Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: plataforma-academica-spring/target/surefire-reports/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Package JAR
         run: ./mvnw package -DskipTests --batch-mode --no-transfer-progress
 
   frontend:
-    name: Frontend (Angular 19 SSR)
+    name: Frontend (Angular 19)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,10 +75,65 @@ jobs:
         run: npx tsc --noEmit
 
       - name: ESLint check
-        run: npm run lint
+        run: npm run lint -- --quiet
 
       - name: Run Angular unit tests (ChromeHeadless)
-        run: npx ng test --watch=false --browsers=ChromeHeadless
+        run: npm run test:unit:ci
 
-      - name: Production SSR build
+      - name: Production build
         run: npm run build
+
+  docker-smoke:
+    name: Docker Compose Build & Smoke Test
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: plataforma_academica
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci-smoke-test-password-123456
+      JWT_SECRET: ci-smoke-test-jwt-secret-key-with-more-than-32-chars
+      CORS_ALLOWED_ORIGINS: http://localhost:4000,http://localhost:4200
+      FRONTEND_URL: http://localhost:4000
+      SWAGGER_ENABLED: 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose config --quiet
+
+      - name: Build and start stack (PostgreSQL + Backend + Frontend)
+        run: docker compose up -d --build
+
+      - name: Wait for services and run HTTP smoke tests
+        run: |
+          echo "Aguardando backend /api/health..."
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8090/api/health | grep -q '"status":"UP"'; then
+              echo "Backend UP!"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Timeout aguardando backend"
+              exit 1
+            fi
+            sleep 3
+          done
+
+          echo "Verificando OpenAPI /v3/api-docs..."
+          curl -fsS http://localhost:8090/v3/api-docs | grep -q "Plataforma Acad"
+
+          echo "Verificando Frontend Nginx (:4000)..."
+          curl -fsS http://localhost:4000/ | grep -qi "<!doctype html"
+
+          echo "Verificando proxy reverso Frontend -> Backend (/api/health)..."
+          curl -fsS http://localhost:4000/api/health | grep -q '"status":"UP"'
+          echo "Todos os smoke tests Docker passaram!"
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: docker compose logs --tail=120
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,71 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /plataforma-academica-spring
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-backend)"
+    labels:
+      - dependencies
+      - backend
+
+  - package-ecosystem: npm
+    directory: /plataforma-academica-angular
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps-frontend)"
+    labels:
+      - dependencies
+      - frontend
+
+  - package-ecosystem: docker
+    directory: /plataforma-academica-spring
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(docker-backend)"
+    labels:
+      - dependencies
+      - docker
+
+  - package-ecosystem: docker
+    directory: /plataforma-academica-angular
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(docker-frontend)"
+    labels:
+      - dependencies
+      - docker
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - dependencies
+      - ci

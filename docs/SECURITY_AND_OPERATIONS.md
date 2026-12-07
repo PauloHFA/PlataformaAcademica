@@ -104,3 +104,28 @@ Consulte o arquivo modelo [`.env.example`](../.env.example).
 - [ ] Configurar `CORS_ALLOWED_ORIGINS` e `FRONTEND_URL` com os domínios HTTPS reais.
 - [ ] Definir `SWAGGER_ENABLED=false` caso a documentação não deva ficar pública.
 - [ ] Verificar HTTPS/TLS no proxy reverso (Nginx/Cloudflare/Load Balancer) e backup do volume `pgdata` + `uploads_data`.
+
+---
+
+## 6. Pipeline CI/CD, GHCR e Deploy Automatizado
+
+A plataforma conta com uma pipeline completa em GitHub Actions composta por três workflows e Dependabot:
+
+- **CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):** valida backend (`./mvnw test` + `package`), frontend (`tsc --noEmit`, ESLint, Karma/Jasmine e `npm run build`) e sobe a stack completa via `docker compose up -d --build` para executar smoke tests reais em `/api/health`, `/v3/api-docs`, `/` e no proxy reverso `/api/health` do Nginx.
+- **Security ([`.github/workflows/security.yml`](../.github/workflows/security.yml)):** executa **CodeQL** (Java e TypeScript) e **Trivy** (dependências, segredos e configurações Docker) a cada push/PR na `main` e semanalmente às segundas-feiras.
+- **CD ([`.github/workflows/cd.yml`](../.github/workflows/cd.yml)):** na `main` ou em tags `v*.*.*`, reexecuta o `ci.yml`, constrói e publica as imagens Docker no **GitHub Container Registry (GHCR)** usando o próprio `GITHUB_TOKEN` (sem secrets extras), escaneia as imagens publicadas com Trivy e cria automaticamente uma **GitHub Release** quando o gatilho é uma tag semântica.
+
+### Como ativar o Deploy Automático via SSH (Opcional)
+O job `deploy` em `cd.yml` fica **desativado por padrão** até que o servidor esteja provisionado. Para ativá-lo:
+
+1. No servidor de destino, copie `docker-compose.prod.yml` e configure o arquivo `.env` em `/opt/plataforma-academica` (ou outro diretório de sua preferência).
+2. No GitHub, acesse **Settings → Environments → `production`** (ou **Settings → Secrets and variables → Actions**) e configure:
+   - **Repository/Environment Variable:**
+     - `DEPLOY_ENABLED` = `true`
+     - `DEPLOY_PATH` = `/opt/plataforma-academica` *(opcional, padrão `/opt/plataforma-academica`)*
+   - **Secrets:**
+     - `DEPLOY_HOST`: IP ou domínio do servidor
+     - `DEPLOY_USER`: usuário SSH com permissão no Docker
+     - `DEPLOY_SSH_KEY`: chave privada SSH (PEM/OpenSSH)
+     - `DEPLOY_PORT`: porta SSH *(opcional, padrão `22`)*
+3. A cada push aprovado na `main`, o workflow fará login no GHCR no servidor remoto e executará `docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --remove-orphans`.

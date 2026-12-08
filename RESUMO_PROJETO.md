@@ -5,7 +5,7 @@
 A Plataforma Acadêmica Integrada é uma solução fullstack desenvolvida para otimizar a interação acadêmica entre professores e alunos da UNINASSAU. A plataforma oferece um ambiente digital colaborativo, acessível e intuitivo, facilitando a comunicação, o acompanhamento de atividades e a troca de conhecimento.
 
 **Tecnologias Principais:**
-- **Backend:** Spring Boot (Java 21)
+- **Backend:** Spring Boot (Java 25)
 - **Frontend:** Angular 19
 - **Banco de Dados:** PostgreSQL
 

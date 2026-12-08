@@ -14,6 +14,8 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.security.CurrentUserSecurity;
 import com.plataforma_academica.plataforma.service.SaladeAulaService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -85,6 +87,8 @@ import java.util.List;
 @CrossOrigin(origins = "http://localhost:4200")
 public class SaladeAulaController {
 
+    private static final Logger log = LoggerFactory.getLogger(SaladeAulaController.class);
+
     private final SaladeAulaService salaService;
 
     public SaladeAulaController(SaladeAulaService salaService) {
@@ -135,9 +139,9 @@ public class SaladeAulaController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<SalaDeAulaResponseDTO> buscarPorId(@PathVariable UUID id) {
-        System.out.println("[GET /api/saladeaula/" + id + "] Buscando sala");
+        log.debug("[GET /api/saladeaula/{}] Buscando sala", id);
         SaladeAula sala = salaService.buscarSalaPorId(id);
-        System.out.println("[GET /api/saladeaula/" + id + "] Retornando: " + sala.getNome());
+        log.debug("[GET /api/saladeaula/{}] Retornando: {}", id, sala.getNome());
         return ResponseEntity.ok(SalaDeAulaMapper.toResponse(sala));
     }
 
@@ -237,8 +241,8 @@ public class SaladeAulaController {
             @RequestParam String dataEntrega,
             @RequestParam(required = false) Double pontos,
             @RequestPart(required = false) MultipartFile documento) {
-        System.out.println("[POST /api/saladeaula/" + salaId + "/atividade/criar] Com documento: "
-                + (documento != null ? documento.getOriginalFilename() : "sem arquivo"));
+        log.debug("[POST /api/saladeaula/{}/atividade/criar] Com documento: {}", salaId,
+                documento != null ? documento.getOriginalFilename() : "sem arquivo");
         AtividadeDTO dto = new AtividadeDTO();
         dto.setTitulo(titulo);
         dto.setDescricao(descricao);
@@ -247,8 +251,8 @@ public class SaladeAulaController {
         dto.setPontos(pontos);
 
         Atividade atividade = salaService.cadastrarAtividadeComDocumento(salaId, dto, creatorId, documento);
-        System.out.println("[POST /api/saladeaula/" + salaId + "/atividade/criar] Sucesso: ID=" + atividade.getId()
-                + ", Doc=" + atividade.getDocumentoUrl());
+        log.debug("[POST /api/saladeaula/{}/atividade/criar] Sucesso: ID={}, Doc={}", salaId, atividade.getId(),
+                atividade.getDocumentoUrl());
         return ResponseEntity.ok(AtividadeMapper.toResponse(atividade));
     }
 

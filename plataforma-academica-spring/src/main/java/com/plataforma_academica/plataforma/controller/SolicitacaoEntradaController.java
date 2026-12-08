@@ -9,6 +9,8 @@ import com.plataforma_academica.plataforma.model.Usuario;
 import com.plataforma_academica.plataforma.repository.SolicitacaoEntradaRepository;
 import com.plataforma_academica.plataforma.repository.SaladeAulaRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +36,8 @@ import java.util.List;
 @CrossOrigin(origins = "http://localhost:4200")
 public class SolicitacaoEntradaController {
 
+    private static final Logger log = LoggerFactory.getLogger(SolicitacaoEntradaController.class);
+
     @Autowired
     private SolicitacaoEntradaRepository solicitacaoRepository;
 
@@ -45,7 +49,7 @@ public class SolicitacaoEntradaController {
 
     @PostMapping("/solicitar/{salaId}/{usuarioId}")
     public ResponseEntity<?> solicitarEntrada(@PathVariable UUID salaId, @PathVariable UUID usuarioId) {
-        System.out.println("[POST /api/solicitacoes/solicitar] Sala=" + salaId + ", Usuario=" + usuarioId);
+        log.debug("[POST /api/solicitacoes/solicitar] Sala={}, Usuario={}", salaId, usuarioId);
 
         SaladeAula sala = salaRepository.findById(salaId)
                 .orElseThrow(() -> new RuntimeException("Sala não encontrada"));
@@ -65,22 +69,22 @@ public class SolicitacaoEntradaController {
         solicitacao.setStatus(StatusSolicitacao.PENDENTE);
 
         SolicitacaoEntrada salva = solicitacaoRepository.save(solicitacao);
-        System.out.println("[POST /api/solicitacoes/solicitar] Sucesso: ID=" + salva.getId());
+        log.debug("[POST /api/solicitacoes/solicitar] Sucesso: ID={}", salva.getId());
         return ResponseEntity.ok(salva);
     }
 
     @GetMapping("/sala/{salaId}/pendentes")
     public ResponseEntity<List<SolicitacaoEntrada>> listarPendentes(@PathVariable UUID salaId) {
-        System.out.println("[GET /api/solicitacoes/sala/" + salaId + "/pendentes]");
+        log.debug("[GET /api/solicitacoes/sala/{}/pendentes]", salaId);
         List<SolicitacaoEntrada> pendentes = solicitacaoRepository.findBySalaIdAndStatus(salaId,
                 StatusSolicitacao.PENDENTE);
-        System.out.println("[GET /api/solicitacoes/sala/" + salaId + "/pendentes] Total: " + pendentes.size());
+        log.debug("[GET /api/solicitacoes/sala/{}/pendentes] Total: {}", salaId, pendentes.size());
         return ResponseEntity.ok(pendentes);
     }
 
     @PutMapping("/{solicitacaoId}/aprovar/{professorId}")
     public ResponseEntity<?> aprovar(@PathVariable UUID solicitacaoId, @PathVariable UUID professorId) {
-        System.out.println("[PUT /api/solicitacoes/" + solicitacaoId + "/aprovar] Professor=" + professorId);
+        log.debug("[PUT /api/solicitacoes/{}/aprovar] Professor={}", solicitacaoId, professorId);
 
         SolicitacaoEntrada solicitacao = solicitacaoRepository.findById(solicitacaoId)
                 .orElseThrow(() -> new RuntimeException("Solicitação não encontrada"));
@@ -100,13 +104,13 @@ public class SolicitacaoEntradaController {
             salaRepository.save(sala);
         }
 
-        System.out.println("[PUT /api/solicitacoes/" + solicitacaoId + "/aprovar] Sucesso");
+        log.debug("[PUT /api/solicitacoes/{}/aprovar] Sucesso", solicitacaoId);
         return ResponseEntity.ok(solicitacao);
     }
 
     @PutMapping("/{solicitacaoId}/rejeitar/{professorId}")
     public ResponseEntity<?> rejeitar(@PathVariable UUID solicitacaoId, @PathVariable UUID professorId) {
-        System.out.println("[PUT /api/solicitacoes/" + solicitacaoId + "/rejeitar] Professor=" + professorId);
+        log.debug("[PUT /api/solicitacoes/{}/rejeitar] Professor={}", solicitacaoId, professorId);
 
         SolicitacaoEntrada solicitacao = solicitacaoRepository.findById(solicitacaoId)
                 .orElseThrow(() -> new RuntimeException("Solicitação não encontrada"));
@@ -120,13 +124,13 @@ public class SolicitacaoEntradaController {
         solicitacao.setDataResposta(LocalDateTime.now());
         solicitacaoRepository.save(solicitacao);
 
-        System.out.println("[PUT /api/solicitacoes/" + solicitacaoId + "/rejeitar] Sucesso");
+        log.debug("[PUT /api/solicitacoes/{}/rejeitar] Sucesso", solicitacaoId);
         return ResponseEntity.ok(solicitacao);
     }
 
     @GetMapping("/usuario/{usuarioId}/minhas")
     public ResponseEntity<List<SolicitacaoEntrada>> minhasSolicitacoes(@PathVariable UUID usuarioId) {
-        System.out.println("[GET /api/solicitacoes/usuario/" + usuarioId + "/minhas]");
+        log.debug("[GET /api/solicitacoes/usuario/{}/minhas]", usuarioId);
         List<SolicitacaoEntrada> solicitacoes = solicitacaoRepository.findByUsuarioIdAndStatus(usuarioId,
                 StatusSolicitacao.PENDENTE);
         return ResponseEntity.ok(solicitacoes);

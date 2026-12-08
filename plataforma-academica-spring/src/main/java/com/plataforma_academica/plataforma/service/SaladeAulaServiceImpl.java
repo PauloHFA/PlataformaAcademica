@@ -10,6 +10,8 @@ import com.plataforma_academica.plataforma.repository.AtividadeRepository;
 import com.plataforma_academica.plataforma.repository.SaladeAulaRepository;
 import com.plataforma_academica.plataforma.repository.UsuarioRepository;
 import com.plataforma_academica.plataforma.repository.ProfessorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,8 @@ import com.plataforma_academica.plataforma.mapper.AtividadeMapper;
  */
 @Service
 public class SaladeAulaServiceImpl implements SaladeAulaService {
+
+    private static final Logger log = LoggerFactory.getLogger(SaladeAulaServiceImpl.class);
 
     private final SaladeAulaRepository salaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -260,8 +264,7 @@ public class SaladeAulaServiceImpl implements SaladeAulaService {
                 .orElseGet(() -> usuarioRepository.findById(creatorId)
                         .orElseThrow(() -> new EntityNotFoundException("Autor não encontrado.")));
 
-        System.out.println("[DEBUG] Tipo do autor: " + autor.getClass().getName());
-        System.out.println("[DEBUG] É Professor? " + (autor instanceof Professor));
+        log.debug("Tipo do autor: {} (isProfessor={})", autor.getClass().getName(), autor instanceof Professor);
 
         if (!(autor instanceof Professor)) {
             throw new SecurityException("Apenas professores podem criar atividades.");

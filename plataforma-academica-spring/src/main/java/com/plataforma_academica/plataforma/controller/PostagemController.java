@@ -6,6 +6,8 @@ import com.plataforma_academica.plataforma.dto.PostagemDTO;
 import com.plataforma_academica.plataforma.dto.PostagemResponseDTO;
 import com.plataforma_academica.plataforma.service.PostagemService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -63,6 +65,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/postagens")
 @CrossOrigin(origins = "http://localhost:4200") // Permitir uso pelo Angular
 public class PostagemController {
+
+    private static final Logger log = LoggerFactory.getLogger(PostagemController.class);
 
     private final PostagemService postagemService;
 
@@ -165,9 +169,9 @@ public class PostagemController {
      */
     @PostMapping
     public ResponseEntity<PostagemResponseDTO> publicar(@Valid @RequestBody PostagemDTO request) {
-        System.out.println("[POST /api/postagens] Título=" + request.getTitulo() + ", Autor=" + request.getAutorId());
+        log.debug("[POST /api/postagens] Título={}, Autor={}", request.getTitulo(), request.getAutorId());
         PostagemResponseDTO salvo = postagemService.publicarResponse(request);
-        System.out.println("[POST /api/postagens] Sucesso: ID=" + salvo.getId());
+        log.debug("[POST /api/postagens] Sucesso: ID={}", salvo.getId());
         return ResponseEntity
                 .created(URI.create("/api/postagens/" + salvo.getId()))
                 .body(salvo);
@@ -243,9 +247,9 @@ public class PostagemController {
     public ResponseEntity<PostagemResponseDTO> curtir(
             @PathVariable UUID id,
             @RequestParam UUID usuarioId) {
-        System.out.println("[POST /api/postagens/" + id + "/curtir] Usuario=" + usuarioId);
+        log.debug("[POST /api/postagens/{}/curtir] Usuario={}", id, usuarioId);
         PostagemResponseDTO postagem = postagemService.curtir(id, usuarioId);
-        System.out.println("[POST /api/postagens/" + id + "/curtir] Curtidas=" + postagem.getCurtidas());
+        log.debug("[POST /api/postagens/{}/curtir] Curtidas={}", id, postagem.getCurtidas());
         return ResponseEntity.ok(postagem);
     }
 

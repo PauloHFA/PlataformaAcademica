@@ -8,6 +8,8 @@ import com.plataforma_academica.plataforma.mapper.AmizadeMapper;
 import com.plataforma_academica.plataforma.model.Amizade;
 import com.plataforma_academica.plataforma.service.AmizadeService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -51,6 +53,8 @@ import java.util.List;
 @CrossOrigin(origins = "http://localhost:4200")
 public class AmizadeController {
 
+    private static final Logger log = LoggerFactory.getLogger(AmizadeController.class);
+
     private final AmizadeService amizadeService;
 
     public AmizadeController(AmizadeService amizadeService) {
@@ -74,11 +78,11 @@ public class AmizadeController {
     @PostMapping
     public ResponseEntity<AmizadeResponseDTO> enviarSolicitacao(
             @Valid @RequestBody AmizadeDTO dto) {
-        System.out.println("[POST /api/amizades] Solicitante=" + dto.getSolicitanteId() + ", Destinatário="
-                + dto.getDestinatarioId());
+        log.debug("[POST /api/amizades] Solicitante={}, Destinatário={}", dto.getSolicitanteId(),
+                dto.getDestinatarioId());
         Amizade amizade = amizadeService.enviarSolicitacao(dto);
         AmizadeResponseDTO response = AmizadeMapper.toResponse(amizade);
-        System.out.println("[POST /api/amizades] Sucesso: ID=" + amizade.getId() + ", Status=" + amizade.getStatus());
+        log.debug("[POST /api/amizades] Sucesso: ID={}, Status={}", amizade.getId(), amizade.getStatus());
         return ResponseEntity
                 .created(URI.create("/api/amizades/" + amizade.getId()))
                 .body(response);
@@ -103,9 +107,9 @@ public class AmizadeController {
     public ResponseEntity<AmizadeResponseDTO> responderSolicitacao(
             @PathVariable UUID id,
             @RequestParam String acao) {
-        System.out.println("[PATCH /api/amizades/" + id + "/resposta] Ação=" + acao);
+        log.debug("[PATCH /api/amizades/{}/resposta] Ação={}", id, acao);
         Amizade amizade = amizadeService.responderSolicitacao(id, acao);
-        System.out.println("[PATCH /api/amizades/" + id + "/resposta] Novo status=" + amizade.getStatus());
+        log.debug("[PATCH /api/amizades/{}/resposta] Novo status={}", id, amizade.getStatus());
         return ResponseEntity.ok(AmizadeMapper.toResponse(amizade));
     }
 
@@ -136,9 +140,9 @@ public class AmizadeController {
     @GetMapping("/pendentes/{usuarioId}")
     public ResponseEntity<List<AmizadeResponseDTO>> listarPendentes(
             @PathVariable UUID usuarioId) {
-        System.out.println("[GET /api/amizades/pendentes/" + usuarioId + "] Buscando pendentes");
+        log.debug("[GET /api/amizades/pendentes/{}] Buscando pendentes", usuarioId);
         List<Amizade> lista = amizadeService.listarSolicitacoesPendentes(usuarioId);
-        System.out.println("[GET /api/amizades/pendentes/" + usuarioId + "] Total: " + lista.size());
+        log.debug("[GET /api/amizades/pendentes/{}] Total: {}", usuarioId, lista.size());
         return ResponseEntity.ok(
                 lista.stream().map(AmizadeMapper::toResponse).toList());
     }
@@ -155,9 +159,9 @@ public class AmizadeController {
     @GetMapping("/amigos/{usuarioId}")
     public ResponseEntity<List<AmizadeResponseDTO>> listarAmigos(
             @PathVariable UUID usuarioId) {
-        System.out.println("[GET /api/amizades/amigos/" + usuarioId + "] Listando amigos");
+        log.debug("[GET /api/amizades/amigos/{}] Listando amigos", usuarioId);
         List<Amizade> lista = amizadeService.listarAmigos(usuarioId);
-        System.out.println("[GET /api/amizades/amigos/" + usuarioId + "] Total: " + lista.size());
+        log.debug("[GET /api/amizades/amigos/{}] Total: {}", usuarioId, lista.size());
         return ResponseEntity.ok(
                 lista.stream().map(AmizadeMapper::toResponse).toList());
     }

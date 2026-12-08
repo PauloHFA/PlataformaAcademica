@@ -1,12 +1,12 @@
 # 🔧 Plataforma Acadêmica — Backend API (Spring Boot)
 
-[![Java](https://img.shields.io/badge/Java-21-orange)](https://adoptium.net/)
+[![Java](https://img.shields.io/badge/Java-25-orange)](https://adoptium.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
 [![Flyway](https://img.shields.io/badge/Flyway-Enabled-cc0200)](https://flywaydb.org/)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0%20Swagger-85ea2d)](http://localhost:8090/swagger-ui.html)
 
-API REST da **Plataforma Acadêmica Integrada**, construída com **Java 21** e **Spring Boot 3.5.16**, com autenticação stateless JWT, proteção RBAC e anti-IDOR, migrações versionadas com Flyway, paginação `Pageable`, validação Bean Validation e documentação OpenAPI/Swagger UI.
+API REST da **Plataforma Acadêmica Integrada**, construída com **Java 25** e **Spring Boot 3.5.16**, com autenticação stateless JWT, proteção RBAC e anti-IDOR, migrações versionadas com Flyway, paginação `Pageable`, validação Bean Validation e documentação OpenAPI/Swagger UI.
 
 ---
 
@@ -37,7 +37,7 @@ src/main/
 ## 🚀 Como Executar
 
 ### Pré-requisitos
-- **Java 21+**
+- **Java 25+**
 - **PostgreSQL 15/16** com banco `plataforma_academica` criado
 
 ### Variáveis de Ambiente

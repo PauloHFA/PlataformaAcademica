@@ -1,7 +1,7 @@
 # 📚 Plataforma Acadêmica Integrada
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Java](https://img.shields.io/badge/Java-21-orange)](https://adoptium.net/)
+[![Java](https://img.shields.io/badge/Java-25-orange)](https://adoptium.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen)](https://spring.io/projects/spring-boot)
 [![Angular](https://img.shields.io/badge/Angular-19%20SSR-red)](https://angular.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
@@ -71,10 +71,10 @@ flowchart LR
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Backend** | Java 21, Spring Boot 3.5.16, Spring Web, Spring Data JPA (Hibernate 6), Spring Security (JWT HS256 + OAuth2 Client), Spring WebSocket (STOMP/SockJS), Bean Validation, Spring Boot Actuator, SpringDoc OpenAPI 2.8 |
+| **Backend** | Java 25, Spring Boot 3.5.16, Spring Web, Spring Data JPA (Hibernate 6), Spring Security (JWT HS256 + OAuth2 Client), Spring WebSocket (STOMP/SockJS), Bean Validation, Spring Boot Actuator, SpringDoc OpenAPI 2.8 |
 | **Banco de Dados** | PostgreSQL 16 (produção/Docker), H2 em memória (testes automatizados), Flyway (`V1__init_schema.sql` + `ddl-auto=validate`) |
 | **Frontend** | Angular 19 (Standalone Components + SSR Express), TypeScript 5.7, RxJS 7, Angular Material/CDK, Chart.js, Marked + Highlight.js Core |
-| **Qualidade & DevOps** | JUnit 5 + Mockito + MockMvc + Spring Security Test (283 testes), Karma/Jasmine (31 specs), Cypress 13, ESLint 9 + Prettier, Docker multi-stage (JRE 21 + Nginx unprivileged) + Docker Compose, GitHub Actions CI/CD (GHCR, Release, CodeQL, Trivy, Dependabot) |
+| **Qualidade & DevOps** | JUnit 5 + Mockito + MockMvc + Spring Security Test (283 testes), Karma/Jasmine (31 specs), Cypress 13, ESLint 9 + Prettier, Docker multi-stage (JRE 25 + Nginx unprivileged) + Docker Compose, GitHub Actions CI/CD (GHCR, Release, CodeQL, Trivy, Dependabot) |
 
 ---
 
@@ -99,8 +99,8 @@ ProjetoFinal/
 │   ├── architecture/                     # ADRs, Context Map, ER/UML, DDD e Sagas
 │   ├── domain/                           # Contextos delimitados (Academic, Identity, Social)
 │   └── quality/                          # Padrões de código e testes
-├── plataforma-academica-spring/          # Backend Spring Boot 3.5 (Java 21)
-│   ├── Dockerfile                        # Build multi-stage JDK 21 -> JRE 21 (non-root)
+├── plataforma-academica-spring/          # Backend Spring Boot 3.5 (Java 25)
+│   ├── Dockerfile                        # Build multi-stage JDK 25 -> JRE 25 (non-root)
 │   ├── pom.xml
 │   ├── README.md                         # Documentação detalhada do backend
 │   └── src/
@@ -165,7 +165,7 @@ docker compose logs -f
 
 ### Opção 2: Execução Local (Desenvolvimento)
 
-Pré-requisitos: **Java 21+**, **Node.js 22+**, **PostgreSQL 16+** (ou 15+).
+Pré-requisitos: **Java 25+**, **Node.js 22+**, **PostgreSQL 16+** (ou 15+).
 
 #### 1. Banco de Dados
 Crie o banco `plataforma_academica` no PostgreSQL:

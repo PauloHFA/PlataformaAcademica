@@ -78,7 +78,7 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.component }},mode=max
 
       - name: Scan published image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ steps.owner.outputs.value }}/plataforma-academica-${{ matrix.component }}@${{ steps.build.outputs.digest }}
           format: sarif

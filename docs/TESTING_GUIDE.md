@@ -694,7 +694,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java-version: [21]
+        java-version: [25]
         node-version: [20]
     
     steps:
